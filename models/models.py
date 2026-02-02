@@ -1,9 +1,9 @@
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Union, Optional
 
 
 class Choicer(BaseModel):
-    title: str = Field(..., description='Заголовок новости')
+    id: int = Field(..., description='ID сниппета из входного списка')
     relevant: bool = Field(..., description='Подходит ли нам эта новость')
     score: float = Field(..., ge=0.0, le=1.0, description='Оценка сходства')
     
@@ -17,8 +17,9 @@ class ResponseQuestionOutput(BaseModel):
     response: str = Field(..., description='Сформулированный ответ')
     
     
-class State:
-    query: str
-    titles: List[dict] = []
-    validated_titles: List[Choicer] = []
-    selected_titles: List[Choicer] = []
+class State(BaseModel):
+    start_query: str
+    query: Optional[ResponseQuestionOutput] = None
+    search_data: List[dict] = Field(default_factory=list)
+    validated_titles: Optional[ResultsOutput] = None
+    selected_titles: List[Choicer] = Field(default_factory=list)

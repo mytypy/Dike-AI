@@ -1,9 +1,18 @@
+# import sys
+# from pathlib import Path
+
+
+# BASE_DIR = Path(__file__).resolve().parent.parent
+# sys.path.append(str(BASE_DIR))
+
+
 from langchain_community.utilities import SearxSearchWrapper
 from constants.constants import BLACKLIST
 from functions.functions import concat_sites_names
+from models.models import State
 
 
-def search(question: str):
+def search(state: State):
 
     trusted_sites = []
         
@@ -16,16 +25,14 @@ def search(question: str):
     wrapper = SearxSearchWrapper(searx_host='http://localhost:8080', headers=headers, k=20)
     sites = concat_sites_names(trusted_sites=trusted_sites)
     
-    
-    query = f"{question} {sites} {BLACKLIST}"
-    results = wrapper.results(query, categories='general', num_results=20) #engines=['google', 'yandex', 'duckduckgo']
+    query = f"{state.query.response} {sites} {BLACKLIST}"
+    results = wrapper.results(query, categories='general', num_results=20)
     response_error = results[0].get('Result')
     
     if response_error:
         print(response_error)
         
-        return 'Ничего не найдено ;('
+        return {'search_data': []}
     else:
-        print(len(results))
-        
-        return [{'title': i['snippet'], 'link': i['link']} for i in results]
+        print('Получен ответ от мета-поисковика')
+        return {'search_data': results}
