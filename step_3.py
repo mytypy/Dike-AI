@@ -5,7 +5,6 @@ import time
 
 from langchain_core.prompts import PromptTemplate
 from langchain_ollama.llms import OllamaLLM
-from langchain_ollama import ChatOllama
 from langchain_core.output_parsers import PydanticOutputParser
 from langgraph.graph import StateGraph, END
 
