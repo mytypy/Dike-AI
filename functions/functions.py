@@ -20,4 +20,9 @@ def get_news(choices: List[Choicer], search_news: List[dict]):
     
     
 def route_research(state: State):
-    ...
+    error = state.search_data[0].get('Result')
+    
+    if error:
+        return 'retry'
+    else:
+        return 'ok'

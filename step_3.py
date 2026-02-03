@@ -5,8 +5,9 @@ import time
 
 from langchain_core.prompts import PromptTemplate
 from langchain_ollama.llms import OllamaLLM
+from langchain_ollama import ChatOllama
 from langchain_core.output_parsers import PydanticOutputParser
-from langgraph.graph import StateGraph, START, END
+from langgraph.graph import StateGraph, END
 
 from models.models import ResultsOutput, ResponseQuestionOutput, State
 from constants.constants import ( 
@@ -14,7 +15,7 @@ from constants.constants import (
     MODEL_FOR_NEWS_SELECTION,
     SYSTEM_PROMPT_FOR_GENERATE_QUESTION
     )
-from functions.functions import format_snippets, format_snippets, get_news
+from functions.functions import format_snippets, format_snippets, get_news, route_research
 from search.search import search
 
 
@@ -79,7 +80,13 @@ def genertae_valid_question(state: State):
     """
     Agent-Formulator - это агент, который переформулировывает вопрос пользователя под поисковик
     """
+    if state.start_query and state.query:
+        query = state.query
+    else:
+        query = state.start_query
     
+    print(f'Получили на вход вопрос: {query}')
+            
     parser = PydanticOutputParser(pydantic_object=ResponseQuestionOutput)
     
     prompt = PromptTemplate(
@@ -91,10 +98,11 @@ def genertae_valid_question(state: State):
     chain = prompt | llm | parser
 
     result: ResponseQuestionOutput = chain.invoke({
-        "query": state.start_query,
+        "query": query,
     })
     
     print(f'Получили ответ от genertae_valid_question: {result}')
+    
     return {'query': result}
 
 
@@ -103,20 +111,27 @@ builder.add_node("generate_question", genertae_valid_question)
 builder.add_node("generate_news_selection", news_selection)
 builder.add_node("parse_news", parse_news)
 builder.add_node("search", search)
+builder.set_entry_point('generate_question')
 
-builder.add_edge(START, "generate_question")
 builder.add_edge("generate_question", "search")
-builder.add_edge("search", "generate_news_selection")
 builder.add_edge("generate_news_selection", "parse_news")
 builder.add_edge('parse_news', END)
+builder.add_conditional_edges(
+    'search',
+    route_research,
+    {
+    'ok': 'generate_news_selection', 
+    'retry': 'generate_question'
+    }
+)
 
 
 graph = builder.compile()
-# graph_png = graph.get_graph(xray=True)
-# png_bytes = graph_png.draw_mermaid_png()
+graph_png = graph.get_graph(xray=True)
+png_bytes = graph_png.draw_mermaid_png()
 
-# with open("agent.png", "wb") as f:
-#     f.write(png_bytes)
+with open("agent.png", "wb") as f:
+    f.write(png_bytes)
 
 
 if __name__ == '__main__':
