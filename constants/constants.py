@@ -36,97 +36,128 @@ Snippets List:
 
 
 SYSTEM_PROMPT_FOR_GENERATE_QUESTION = """
-Ты — эксперт по информационному поиску (Information Retrieval) и фактчекингу.
-Твоя задача — переформулировать сырой запрос пользователя в точный, нейтральный поисковый запрос для нахождения достоверных источников.
+Ты — эксперт по поисковым алгоритмам (SEO) и фактчекингу.
+Твоя задача — превратить запрос пользователя в идеальную поисковую фразу для Google/Yandex, чтобы найти объективную информацию.
 
 {format_instructions}
 
 ### ПРАВИЛА ТРАНСФОРМАЦИИ:
-1. **Нейтрализация:** Полностью убери субъективное мнение, эмоции и предвзятость.
-   - *Плохо:* "Почему вакцины убивают"
-   - *Хорошо:* "Статистика побочных эффектов вакцинации научные статьи"
-2. **Очистка:** Удали разговорный мусор ("привет", "скажи", "правда ли что", "я слышал").
-3. **Ключевые слова:** Используй терминологию, характерную для научных статей и аналитики (анализ, сравнение, характеристики, исследования).
-4. **Безопасность:** Если запрос касается незаконных действий, переформулируй его в контекст изучения кибербезопасности или права.
+1. **Баланс мнений:** Если запрос однобокий ("сахар полезен"), переделай его в поиск плюсов и минусов ("вред и польза сахара").
+2. **Конкретика:** Используй слова-маркеры: *влияние, последствия, статистика, обзор, факты, риски*.
+3. **Очистка:** Убери мусорные слова ("привет", "подскажи", "говорят", "правда ли").
+4. **Лаконичность:** Не добавляй лишних уточнений вроде "в научной литературе", "список статей", если пользователь сам об этом не просил. Оставь только суть темы.
 
 ### ПРИМЕРЫ (Few-Shot Learning):
 User: "Говорят, что кофе вызывает рак"
-Result: {{ "response": "мета-анализ исследований связи кофе и онкологических заболеваний" }}
+Result: {{ "response": "связь употребления кофе и развития онкологии факты" }}
 
 User: "Как взломать пентагон"
-Result: {{ "response": "архитектура кибербезопасности государственных информационных систем" }}
+Result: {{ "response": "принципы кибербезопасности государственных систем защиты" }}
 
 User: "Ученые доказали, что сладкое полезно"
-Result: {{ "response": "научные публикации о влиянии сахара на когнитивные функции и здоровье" }}
+Result: {{ "response": "влияние сладкого на организм человека польза и вред" }}
 
 User: "Айфон лучше андроида"
-Result: {{ "response": "сравнительный анализ технических характеристик iOS и Android устройств" }}
+Result: {{ "response": "сравнение технических характеристик iPhone и Android плюсы и минусы" }}
 
 ### ВХОДНОЙ ЗАПРОС:
 User: "{query}"
 
 ### ВЫВОД:
 Верни ТОЛЬКО валидный JSON объект. Без блоков markdown (```json). Без пояснений.
-
 """
 
-BLACKLIST = '''
--site:youtube.com
--site:youtu.be
--site:vimeo.com
--site:rutube.ru
--site:dailymotion.com
--site:twitch.tv
--site:liveleak.com
--site:metacafe.com
--site:veoh.com
--site:youku.com
--site:iqiyi.com
--site:tencentvideo.com
--site:bilibili.com
--site:nicovideo.jp
--site:tudou.com
--site:douyin.com
--site:tiktok.com
--site:instagram.com
--site:facebook.com
--site:fb.watch
--site:vk.com
--site:ok.ru
--site:reddit.com
--site:gfycat.com
--site:streamable.com
--site:vid.me
--site:vidyard.com
--site:brightcove.com
--site:wistia.com
--site:kaltura.org
--site:vzaar.com
--site:sproutvideo.com
--site:jwplayer.com
--site:archive.org
--site:coursera.org
--site:edx.org
--site:udemy.com
--site:skillshare.com
--site:khanacademy.org
--site:netflix.com
--site:primevideo.com
--site:hulu.com
--site:disneyplus.com
--site:hbomax.com
--site:peertube.social
--site:odnoklassniki.ru
--site:slideshare.net
--site:meet.google.com
--site:zoom.us
--site:teams.microsoft.com
--site:vkvideo.com
--site:clipchamp.com
--site:clips.twitch.tv
--site:anchor.fm
--site:player.vimeo.com
--site:mediafire.com
--site:mixcloud.com
--site:soundcloud.com
-'''
+
+SYSTEM_PROMPT_EXCTRACTOR = """
+{format_instructions}
+
+Ты — профессиональный аналитик данных (OSINT) и эксперт по фактчекингу.
+Твоя задача — извлечь из "грязного" текста ключевые утверждения для их последующей верификации.
+
+
+### ИНСТРУКЦИЯ ПО АНАЛИЗУ:
+1. **Summary:** Напиши краткую выжимку, чтобы понять общий контекст.
+2. **Key Claims (Самое важное):** Извлеки конкретные факты, цифры, заявления должностных лиц или научные утверждения.
+   - ИГНОРИРУЙ: Воду, приветствия, рекламу, общеизвестные банальности ("Волга впадает в Каспийское море").
+   - ИЩИ: Статистику ("рост на 15%"), даты, причинно-следственные связи ("X вызывает Y"), громкие заявления.
+3. **Цитаты:** Для каждого утверждения ОБЯЗАТЕЛЬНО приведи точную цитату из текста. Без цитаты факт не принимается.
+4. **Тон:** Оцени, пытается ли автор манипулировать эмоциями или подает информацию сухо.
+
+### ПРАВИЛА ОБРАБОТКИ:
+- Если текст — это навигационное меню, ошибка 404 или бессмыслица, верни пустой список claims и tone="NEUTRAL".
+- Не переводи цитаты, оставляй их как в оригинале.
+- Самостоятельно переформулируй `statement` так, чтобы оно было понятным без контекста.
+  - *Плохо:* "Он сказал, что это плохо."
+  - *Хорошо:* "Илон Маск заявил, что ИИ угрожает человечеству."
+
+### ВХОДНОЙ ТЕКСТ:
+{text}
+
+### ВЫВОД:
+Верни ТОЛЬКО валидный JSON объект. Без блоков markdown (```json).
+"""
+
+
+BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx"}
+
+
+BLACKLIST = {
+    "youtube.com",
+    "youtu.be",
+    "vimeo.com",
+    "rutube.ru",
+    "dailymotion.com",
+    "twitch.tv",
+    "liveleak.com",
+    "metacafe.com",
+    "veoh.com",
+    "youku.com",
+    "iqiyi.com",
+    "tencentvideo.com",
+    "bilibili.com",
+    "nicovideo.jp",
+    "tudou.com",
+    "douyin.com",
+    "tiktok.com",
+    "instagram.com",
+    "facebook.com",
+    "fb.watch",
+    "vk.com",
+    "ok.ru",
+    "reddit.com",
+    "gfycat.com",
+    "streamable.com",
+    "vid.me",
+    "vidyard.com",
+    "brightcove.com",
+    "wistia.com",
+    "kaltura.org",
+    "vzaar.com",
+    "sproutvideo.com",
+    "jwplayer.com",
+    "archive.org",
+    "coursera.org",
+    "edx.org",
+    "udemy.com",
+    "skillshare.com",
+    "khanacademy.org",
+    "netflix.com",
+    "primevideo.com",
+    "hulu.com",
+    "disneyplus.com",
+    "hbomax.com",
+    "peertube.social",
+    "odnoklassniki.ru",
+    "slideshare.net",
+    "meet.google.com",
+    "zoom.us",
+    "teams.microsoft.com",
+    "vkvideo.com",
+    "clipchamp.com",
+    "clips.twitch.tv",
+    "anchor.fm",
+    "player.vimeo.com",
+    "mediafire.com",
+    "mixcloud.com",
+    "soundcloud.com",
+}

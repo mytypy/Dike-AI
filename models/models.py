@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List, Union, Optional
+from typing import List, Optional, Literal
 
 
 class Choicer(BaseModel):
@@ -16,10 +16,23 @@ class ResultsOutput(BaseModel):
 class ResponseQuestionOutput(BaseModel):
     response: str = Field(..., description='Сформулированный ответ')
     
+class Claim(BaseModel):
+    statement: str = Field(..., description="Четкое утверждение, сформулированное в одном предложении. Например: 'Инфляция выросла на 5%'.")
+    quote: str = Field(..., description="Точная цитата из текста, подтверждающая это утверждение.")
+    claim_type: Literal["STATISTIC", "QUOTE", "FACT", "OPINION", "PREDICTION"] = Field(..., description="Тип утверждения.")
+    confidence: int = Field(..., description="Насколько уверенно автор заявляет это (0-100).", ge=0, le=100)
+
+
+class ContentAnalysis(BaseModel):
+    summary: str = Field(..., description="Краткая объективная выжимка всего текста (3-4 предложения).")
+    key_claims: List[Claim] = Field(..., description="Список ключевых тезисов, фактов и заявлений, требующих внимания.")
+    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC"] = Field(..., description="Общий тон статьи.")
+    
     
 class State(BaseModel):
     start_query: str
     query: Optional[ResponseQuestionOutput] = None
-    search_data: List[dict] = Field(default_factory=list)
+    search_data: List[dict] = Field(..., default_factory=list)
     validated_titles: Optional[ResultsOutput] = None
-    selected_titles: List[Choicer] = Field(default_factory=list)
+    from_parse_news: List[dict] = Field(..., default_factory=list)
+    from_exctractor: List[ContentAnalysis] = Field(..., default_factory=list)

@@ -7,8 +7,7 @@
 
 
 from langchain_community.utilities import SearxSearchWrapper
-from constants.constants import BLACKLIST
-from functions.functions import concat_sites_names
+from functions.functions import concat_sites_names, blacklist_filter
 from models.models import State
 
 
@@ -22,11 +21,11 @@ def search(state: State):
             "Accept-Language": "en-US,en;q=0.9",
     }
 
-    wrapper = SearxSearchWrapper(searx_host='http://localhost:8080', headers=headers, k=20)
+    wrapper = SearxSearchWrapper(searx_host='http://localhost:8080', headers=headers, k=15)
     sites = concat_sites_names(trusted_sites=trusted_sites)
     
-    query = f"{state.query.response} {sites} {BLACKLIST}"
-    results = wrapper.results(query, categories='general', num_results=20)
+    query = f"{state.query.response} {sites}"
+    results = wrapper.results(query, categories='general', num_results=15)
     response_error = results[0].get('Result')
     
     if response_error:
@@ -35,4 +34,6 @@ def search(state: State):
         return {'search_data': []}
     else:
         print('Получен ответ от мета-поисковика')
+        blacklist_filter(results)
+        
         return {'search_data': results}

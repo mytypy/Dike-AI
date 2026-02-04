@@ -1,4 +1,3 @@
-import sys
 import functools
 import time
 
@@ -8,17 +7,18 @@ from langchain_ollama.llms import OllamaLLM
 from langchain_core.output_parsers import PydanticOutputParser
 from langgraph.graph import StateGraph, END
 
-from models.models import ResultsOutput, ResponseQuestionOutput, State
+from models.models import ResultsOutput, ResponseQuestionOutput, State, ContentAnalysis
 from constants.constants import ( 
     SYSTEM_PROMPT_FOR_NEWS_SELECTION,
     MODEL_FOR_NEWS_SELECTION,
-    SYSTEM_PROMPT_FOR_GENERATE_QUESTION
+    SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
+    SYSTEM_PROMPT_EXCTRACTOR
     )
-from functions.functions import format_snippets, format_snippets, get_news, route_research
+from functions.functions import format_snippets, format_snippets, get_news, route_research, parse_text
 from search.search import search
 
 
-llm = OllamaLLM(model=MODEL_FOR_NEWS_SELECTION)
+llm = OllamaLLM(model=MODEL_FOR_NEWS_SELECTION, format='json', temperature=0.5)
 
 
 def error_invoke_handler(func):
@@ -42,12 +42,34 @@ def parse_news(state: State):
     """
     Agent-Parser - это агент, который парсит текст с сайтов
     """
+    from_exctraction = []
     news_for_sorting = get_news(state.validated_titles.results, state.search_data)
-    print('Новсти, которые подходят под вопрос пользователя: \n')
+    news = parse_text(news_for_sorting)
     
-    for i in news_for_sorting:
-        print(i['snippet'], end=f"{2 * '\n'}")
+    
+    parser = PydanticOutputParser(pydantic_object=ContentAnalysis)
+    
+    prompt = PromptTemplate(
+        template=SYSTEM_PROMPT_EXCTRACTOR, 
+        input_variables=['text'],
+        partial_variables={'format_instructions': parser.get_format_instructions()}
+    )
+
+    chain = prompt | llm | parser
+    
+    
+    for i in news:
+        text = i['text']
         
+        print(f'Ищем нужные нам данные в статье: {i['title']}')
+        result: ContentAnalysis = chain.invoke({
+            "text": text[:round(len(text) / 2)]
+        })
+    
+        from_exctraction.append(result)
+    
+    return {'from_parse_news': news, 'from_exctractor': from_exctraction}
+    
     
 @error_invoke_handler 
 def news_selection(state: State):
@@ -71,6 +93,7 @@ def news_selection(state: State):
     })
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
+    print(f'news_selection отработал: осталось {len(result.results)} новостей из {len(state.search_data)}')
     return {'validated_titles': result}
 
 
@@ -134,4 +157,5 @@ with open("agent.png", "wb") as f:
 
 
 if __name__ == '__main__':
-    graph.invoke({'start_query': 'Ученые выяснили, что сладкое полезно для организма'})
+    final_state = graph.invoke({'start_query': 'Ученые выяснили, что сладкое полезно для организма'})
+    print(final_state['from_exctractor'][0].__dict__)
