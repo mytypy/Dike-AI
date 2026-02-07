@@ -89,6 +89,8 @@ SYSTEM_PROMPT_EXCTRACTOR = """
 - Самостоятельно переформулируй `statement` так, чтобы оно было понятным без контекста.
   - *Плохо:* "Он сказал, что это плохо."
   - *Хорошо:* "Илон Маск заявил, что ИИ угрожает человечеству."
+  
+  
 
 ### ВХОДНОЙ ТЕКСТ:
 {text}
@@ -102,6 +104,8 @@ BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx"}
 
 
 BLACKLIST = {
+    "cyberleninka.ru",
+    "wikipedia.org",
     "youtube.com",
     "youtu.be",
     "vimeo.com",

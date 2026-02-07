@@ -1,5 +1,6 @@
 import functools
 import time
+from typing import List
 
 
 from langchain_core.prompts import PromptTemplate
@@ -7,7 +8,7 @@ from langchain_ollama.llms import OllamaLLM
 from langchain_core.output_parsers import PydanticOutputParser
 from langgraph.graph import StateGraph, END
 
-from models.models import ResultsOutput, ResponseQuestionOutput, State, ContentAnalysis
+from models.models import ContentAnalysis, Claim, ResultsOutput, ResponseQuestionOutput, State, ContentAnalysis
 from constants.constants import ( 
     SYSTEM_PROMPT_FOR_NEWS_SELECTION,
     MODEL_FOR_NEWS_SELECTION,
@@ -18,7 +19,7 @@ from functions.functions import format_snippets, format_snippets, get_news, rout
 from search.search import search
 
 
-llm = OllamaLLM(model=MODEL_FOR_NEWS_SELECTION, format='json', temperature=0.5)
+llm = OllamaLLM(model=MODEL_FOR_NEWS_SELECTION, format='json', temperature=0)
 
 
 def error_invoke_handler(func):
@@ -37,7 +38,6 @@ def error_invoke_handler(func):
     return wrapper
 
     
-@error_invoke_handler
 def parse_news(state: State):
     """
     Agent-Parser - это агент, который парсит текст с сайтов
@@ -45,6 +45,9 @@ def parse_news(state: State):
     from_exctraction = []
     news_for_sorting = get_news(state.validated_titles.results, state.search_data)
     news = parse_text(news_for_sorting)
+    
+    for i in news_for_sorting:
+        print(i['title'] + '\n' +i['link'], end=f"{2 * '\n'}")
     
     
     parser = PydanticOutputParser(pydantic_object=ContentAnalysis)
@@ -60,13 +63,35 @@ def parse_news(state: State):
     
     for i in news:
         text = i['text']
+        if not text or len(text) < 200:
+            print(f"Скипаем статью {i['title']} — слишком короткий текст.")
+            continue
+            
+        elif "{" in text[:50] and "}" in text[:50]: # Похоже на JSON/JS в начале
+            print(f"Скипаем статью {i['title']} — похоже на код.")
+            continue
         
         print(f'Ищем нужные нам данные в статье: {i['title']}')
-        result: ContentAnalysis = chain.invoke({
-            "text": text[:round(len(text) / 2)]
-        })
-    
-        from_exctraction.append(result)
+        try:
+            result: ContentAnalysis = chain.invoke({
+                "text": text[:round(len(text) / 2)]
+            })
+        except Exception as er:
+            print(f'Получили ошибку на статье: {i['title']}...{er}. Пробуем еще раз...')
+            counter = 1
+            while True:
+                try:
+                    print(f'Попытка №{counter}...')
+                    result: ContentAnalysis = chain.invoke({
+                    "text": text[:round(len(text) / 2)]
+                })
+                    if result:
+                        break
+                except Exception as er:
+                    counter += 1
+                    print('Ошибка париснга')
+        else:
+            from_exctraction.append(result)
     
     return {'from_parse_news': news, 'from_exctractor': from_exctraction}
     
@@ -123,6 +148,7 @@ def genertae_valid_question(state: State):
         "query": query,
     })
     
+    result.response = result.response.capitalize()
     print(f'Получили ответ от genertae_valid_question: {result}')
     
     return {'query': result}
@@ -157,5 +183,24 @@ with open("agent.png", "wb") as f:
 
 
 if __name__ == '__main__':
-    final_state = graph.invoke({'start_query': 'Ученые выяснили, что сладкое полезно для организма'})
-    print(final_state['from_exctractor'][0].__dict__)
+    start_query = '''
+Мозг человека начинает стареть уже в 36–39 лет, рассказали в РАН
+
+До этого возраста люди могут активно создавать новые идеи, а потом просто живут с тем багажом, который есть.
+'''
+    
+    final_state = graph.invoke({'start_query': start_query})
+    
+    for index, ca_object in enumerate(final_state['from_exctractor'], start=1):
+        ca_object: ContentAnalysis = ca_object
+        keys_claims: List[Claim] = ca_object.key_claims
+        keys_str = ' '.join([f'Четкое утверждение: {i.statement}\nТочная цитата из текста: {i.quote}\nТип удтверждения: {i.claim_type}\nНасколько уверенно автор заявляет это: {i.confidence}%\n' for i in keys_claims])
+        
+        print(f"""
+Сайт №{index}:
+Краткая выжимка: {ca_object.summary}
+Общий тон статьи: {ca_object.tone}
+
+{keys_str}
+\n\n
+""")
