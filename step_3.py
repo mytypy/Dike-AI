@@ -3,23 +3,20 @@ import time
 from typing import List
 
 
-from langchain_core.prompts import PromptTemplate
-from langchain_ollama.llms import OllamaLLM
-from langchain_core.output_parsers import PydanticOutputParser
 from langgraph.graph import StateGraph, END
-
 from models.models import ContentAnalysis, Claim, ResultsOutput, ResponseQuestionOutput, State, ContentAnalysis
 from constants.constants import ( 
-    SYSTEM_PROMPT_FOR_NEWS_SELECTION,
+    MODEL_FOR_PROMPT_ENGINEERING,
     MODEL_FOR_NEWS_SELECTION,
+    MODEL_FOR_COLLECTING_DATA_FROM_SITES,
+    MODEL_FOR_EXPERTING,
+    SYSTEM_PROMPT_FOR_NEWS_SELECTION,
     SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
-    SYSTEM_PROMPT_EXCTRACTOR
+    SYSTEM_PROMPT_EXCTRACTOR,
     )
 from functions.functions import format_snippets, format_snippets, get_news, route_research, parse_text
 from search.search import search
-
-
-llm = OllamaLLM(model=MODEL_FOR_NEWS_SELECTION, format='json', temperature=0)
+from agent.agent import Agent
 
 
 def error_invoke_handler(func):
@@ -40,7 +37,7 @@ def error_invoke_handler(func):
     
 def parse_news(state: State):
     """
-    Agent-Parser - это агент, который парсит текст с сайтов
+    Parser - это агент, который парсит текст с сайтов
     """
     from_exctraction = []
     news_for_sorting = get_news(state.validated_titles.results, state.search_data)
@@ -50,39 +47,38 @@ def parse_news(state: State):
         print(i['title'] + '\n' +i['link'], end=f"{2 * '\n'}")
     
     
-    parser = PydanticOutputParser(pydantic_object=ContentAnalysis)
+    agent = Agent(agent_name='Parser', model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
+                  input_variables=['text'],
+                  pydantic_object=ContentAnalysis
+                  )
     
-    prompt = PromptTemplate(
-        template=SYSTEM_PROMPT_EXCTRACTOR, 
-        input_variables=['text'],
-        partial_variables={'format_instructions': parser.get_format_instructions()}
-    )
-
-    chain = prompt | llm | parser
-    
-    
+    print(f'{agent} начал свою работу')
+    print(i)
     for i in news:
         text = i['text']
+        
         if not text or len(text) < 200:
             print(f"Скипаем статью {i['title']} — слишком короткий текст.")
             continue
             
-        elif "{" in text[:50] and "}" in text[:50]: # Похоже на JSON/JS в начале
+        elif "{" in text[:50] and "}" in text[:50]:
             print(f"Скипаем статью {i['title']} — похоже на код.")
             continue
         
         print(f'Ищем нужные нам данные в статье: {i['title']}')
         try:
-            result: ContentAnalysis = chain.invoke({
-                "text": text[:round(len(text) / 2)]
+            result: ContentAnalysis = agent.invoke({
+                # "text": text[:round(len(text) / 2)]
+                "text": text[:6000]
             })
         except Exception as er:
             print(f'Получили ошибку на статье: {i['title']}...{er}. Пробуем еще раз...')
             counter = 1
+            
             while True:
                 try:
                     print(f'Попытка №{counter}...')
-                    result: ContentAnalysis = chain.invoke({
+                    result: ContentAnalysis = agent.invoke({
                     "text": text[:round(len(text) / 2)]
                 })
                     if result:
@@ -99,57 +95,47 @@ def parse_news(state: State):
 @error_invoke_handler 
 def news_selection(state: State):
     """
-    Agent-selection - это агент, который отбирает новости под вопрос пользователя
+    News expert - это агент, который отбирает новости под вопрос пользователя
     """
-    parser = PydanticOutputParser(pydantic_object=ResultsOutput)
-    
-    prompt = PromptTemplate(
-        template=SYSTEM_PROMPT_FOR_NEWS_SELECTION, 
-        input_variables=['query', 'snippets'],
-        partial_variables={'format_instructions': parser.get_format_instructions()}
-    )
-
-    chain = prompt | llm | parser
-    
+    agent = Agent(agent_name='News expert', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
+                  input_variables=['query', 'snippets'],
+                  pydantic_object=ResultsOutput
+                  )
             
-    result: ResultsOutput = chain.invoke({
+    result: ResultsOutput = agent.invoke({
         "query": state.query,
         "snippets": format_snippets(state.search_data)
     })
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
-    print(f'news_selection отработал: осталось {len(result.results)} новостей из {len(state.search_data)}')
+    print(f'{agent} отработал: осталось {len(result.results)} новостей из {len(state.search_data)}')
+    
     return {'validated_titles': result}
 
 
 @error_invoke_handler
 def genertae_valid_question(state: State):
     """
-    Agent-Formulator - это агент, который переформулировывает вопрос пользователя под поисковик
+    Prompt engineer - это агент, который переформулировывает вопрос пользователя под поисковик
     """
     if state.start_query and state.query:
         query = state.query
     else:
         query = state.start_query
-    
-    print(f'Получили на вход вопрос: {query}')
-            
-    parser = PydanticOutputParser(pydantic_object=ResponseQuestionOutput)
-    
-    prompt = PromptTemplate(
-        template=SYSTEM_PROMPT_FOR_GENERATE_QUESTION, 
-        input_variables=['query'],
-        partial_variables={'format_instructions': parser.get_format_instructions()}
-    )
+        
+    agent = Agent(agent_name='Prompt engineer', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
+                  input_variables=['query'],
+                  pydantic_object=ResponseQuestionOutput
+                  )
 
-    chain = prompt | llm | parser
+    print(f'{agent} получил на вход: {query}')
 
-    result: ResponseQuestionOutput = chain.invoke({
+    result: ResponseQuestionOutput = agent.invoke({
         "query": query,
     })
     
     result.response = result.response.capitalize()
-    print(f'Получили ответ от genertae_valid_question: {result}')
+    print(f'Получили ответ от {agent}: {result}')
     
     return {'query': result}
 
@@ -184,9 +170,9 @@ with open("agent.png", "wb") as f:
 
 if __name__ == '__main__':
     start_query = '''
-Мозг человека начинает стареть уже в 36–39 лет, рассказали в РАН
+Женатые люди зарабатывают на 75% больше холостых — исследование
 
-До этого возраста люди могут активно создавать новые идеи, а потом просто живут с тем багажом, который есть.
+Их профессиональная эффективность выше, как и вероятность карьерного роста. Причина кроется в эффекте «добросовестного партнера»: стабильные и поддерживающие отношения формируют среду, в которой человек может полностью реализовать себя и достичь большей продуктивности.
 '''
     
     final_state = graph.invoke({'start_query': start_query})

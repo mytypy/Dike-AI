@@ -125,6 +125,9 @@ def parse_text(sites: List[dict]):
 
             if content:
                 sites[index].update({'text': content})
+            else:
+                print(content)
+                sites[index].update({'text': 'Не удалось взять информацию'})
 
     finally:
         page.quit()

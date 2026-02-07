@@ -1,5 +1,7 @@
-MODEL_FOR_NEWS_SELECTION = 'mistral-nemo'
-MODEL_FOR_COLLECTING_DATA_FROM_SITES = ''
+MODEL_FOR_PROMPT_ENGINEERING = 'qwen2.5:7b-instruct-q4_k_m'
+MODEL_FOR_NEWS_SELECTION = 'qwen2.5:7b-instruct-q4_k_m'
+MODEL_FOR_COLLECTING_DATA_FROM_SITES = 'mistral-nemo'
+MODEL_FOR_EXPERTING = 'qwen2.5:14b-instruct-q4_k_m'
 
 
 SYSTEM_PROMPT_FOR_NEWS_SELECTION = """
@@ -46,6 +48,7 @@ SYSTEM_PROMPT_FOR_GENERATE_QUESTION = """
 2. **Конкретика:** Используй слова-маркеры: *влияние, последствия, статистика, обзор, факты, риски*.
 3. **Очистка:** Убери мусорные слова ("привет", "подскажи", "говорят", "правда ли").
 4. **Лаконичность:** Не добавляй лишних уточнений вроде "в научной литературе", "список статей", если пользователь сам об этом не просил. Оставь только суть темы.
+5. **Источник:** Если в вопросе пользователя был указан источник новости, то его нужно обязательно указать в запросе
 
 ### ПРИМЕРЫ (Few-Shot Learning):
 User: "Говорят, что кофе вызывает рак"
