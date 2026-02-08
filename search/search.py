@@ -4,15 +4,14 @@
 
 # BASE_DIR = Path(__file__).resolve().parent.parent
 # sys.path.append(str(BASE_DIR))
-
+import logging
 
 from langchain_community.utilities import SearxSearchWrapper
 from functions.functions import concat_sites_names, blacklist_filter
 from models.models import State
 
 
-def search(state: State):
-
+def search(state: State):    
     trusted_sites = []
         
     headers = {
@@ -29,11 +28,11 @@ def search(state: State):
     response_error = results[0].get('Result')
     
     if response_error:
-        print(response_error)
+        logging.error(response_error)
         
         return {'search_data': []}
     else:
-        print('Получен ответ от мета-поисковика')
+        logging.info('Получен ответ от мета-поисковика')
         blacklist_filter(results)
         
         return {'search_data': results}

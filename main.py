@@ -1,47 +1,74 @@
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+import logging
+from typing import List
 
 
-document = """
-Математическое ожидаие
-Материал из Википедии — свободной энциклопедии
-Математи́ческое ожида́ние — понятие в теории вероятностей, означающее среднее (взвешенное по вероятностям возможных значений) значение случайной величины[1]. В случае непрерывной случайной величины подразумевается взвешивание по плотности распределения (более строгие определения см. ниже). Математическое ожидание случайного вектора равно вектору, компоненты которого равны математическим ожиданиям компонентов случайного вектора.
-
-Обозначается через 
-E
-[
-X
-]
-M
-
-Содержание
-1	Определение
-1.1	Общее определение через интеграл Лебега
-1.2	Определение через функцию распределения случайной величины
-1.3	Определение для абсолютно непрерывной случайной величины (через плотность распределения)
-1.4	Определение для дискретной случайной величины
-1.4.1	Математическое ожидание целочисленной величины
-2	Математическое ожидание случайного вектора
-3	Математическое ожидание преобразования случайной величины
-4	Свойства математического ожидания
-4.1	Неравенства, связанные с математическим ожиданием
-4.2	Теоремы, связанные с математическим ожиданием
-5	Примеры
-6	См. также
-7	Примечания
-8	Литература
-9	Ссылки
+from langgraph.graph import StateGraph, END
+from models.models import ContentAnalysis, Claim, State, ContentAnalysis
+from functions.functions import route_research, route_news
+from search.search import search
+from agent.agents import genertae_valid_question, news_selection, parse_news, site_parser
 
 
+builder = StateGraph(State)
+builder.add_node("generate_question", genertae_valid_question)
+builder.add_node("generate_news_selection", news_selection)
+builder.add_node("parse_news", parse_news)
+builder.add_node("search", search)
+builder.add_node("site_parser", site_parser)
+builder.set_entry_point('generate_question')
 
-"""
-
-text_splitter = RecursiveCharacterTextSplitter(chunk_size=6000,
-    chunk_overlap=500,  
-    separators=["\n\n", "\n", ". ", " ", ""]
+builder.add_edge("generate_question", "search")
+builder.add_edge("generate_news_selection", "site_parser")
+builder.add_edge("site_parser", "parse_news")
+builder.add_edge('parse_news', END)
+builder.add_conditional_edges(
+    'search',
+    route_research,
+    {
+    'ok': 'generate_news_selection', 
+    'retry': 'generate_question'
+    }
 )
 
-texts = text_splitter.split_text(document)
+builder.add_conditional_edges(
+    'site_parser',
+    route_news,
+    {
+        'ok': 'parse_news',
+        'retry': 'site_parser'
+    }
+)
 
 
-for index, value in enumerate(texts):
-    print(f'Индекс:{index} - {value}')
+graph = builder.compile()
+graph_png = graph.get_graph(xray=True)
+png_bytes = graph_png.draw_mermaid_png()
+
+with open("agent.png", "wb") as f:
+    f.write(png_bytes)
+
+
+if __name__ == '__main__':
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    start_query = '''
+Безделье реально спасает психику — говорят учёные. 
+
+Только в моменты полного «ничегонеделанья» мозг по-настоящему отдыхает, организм расслабляется и даже запускает восстановление ДНК
+
+'''
+    
+    final_state = graph.invoke({'start_query': start_query})
+    
+    for index, ca_object in enumerate(final_state['from_exctractor'], start=1):
+        ca_object: ContentAnalysis = ca_object
+        keys_claims: List[Claim] = ca_object.key_claims
+        keys_str = ' '.join([f'Четкое утверждение: {i.statement}\nТочная цитата из текста: {i.quote}\nТип удтверждения: {i.claim_type}\nНасколько уверенно автор заявляет это: {i.confidence}%\n' for i in keys_claims])
+        
+        logging.info(f"""
+Сайт №{index}:
+Краткая выжимка: {ca_object.summary}
+Общий тон статьи: {ca_object.tone}
+
+{keys_str}
+\n\n
+""")

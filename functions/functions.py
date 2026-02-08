@@ -1,3 +1,4 @@
+import logging
 import re
 import trafilatura
 from urllib.parse import urlparse
@@ -107,7 +108,7 @@ def blacklist_filter(results: List[Dict], shuffle_results: bool = True) -> List[
     if shuffle_results:
         shuffle(clean)
         
-    print(f'Фильтр отработал: осталось {len(clean)} из {len(results)}')
+    logging.info(f'Фильтр отработал: осталось {len(clean)} из {len(results)}')
     
     return clean
 
@@ -158,5 +159,5 @@ def route_news(state: State):
     if news:
         return 'ok'
     
-    print('Неудалось спарсить новости. Пробуем еще раз')
+    logging.error('Неудалось спарсить новости. Пробуем еще раз')
     return 'retry'
