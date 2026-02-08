@@ -34,5 +34,6 @@ class State(BaseModel):
     query: Optional[ResponseQuestionOutput] = None
     search_data: List[dict] = Field(..., default_factory=list)
     validated_titles: Optional[ResultsOutput] = None
+    news: List[dict] = Field(..., default_factory=list)
     from_parse_news: List[dict] = Field(..., default_factory=list)
     from_exctractor: List[ContentAnalysis] = Field(..., default_factory=list)

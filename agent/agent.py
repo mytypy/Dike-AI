@@ -12,7 +12,7 @@ class Agent:
         self.input_var = input_variables
         self.pydantic_object = pydantic_object
         self.agent_name = agent_name
-        self.llm = OllamaLLM(model=model_name, format='json', temperature=0)
+        self.llm = OllamaLLM(model=model_name, format='json', temperature=0, num_ctx=8192 )
         self.is_debug = debug
 
             

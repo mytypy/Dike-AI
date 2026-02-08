@@ -114,7 +114,8 @@ def blacklist_filter(results: List[Dict], shuffle_results: bool = True) -> List[
 
 def parse_text(sites: List[dict]):
     page = ChromiumPage()
-
+    new_sites = []
+    
     try:
         for index, site_data in enumerate(sites):
             link = site_data['link']
@@ -125,10 +126,8 @@ def parse_text(sites: List[dict]):
 
             if content:
                 sites[index].update({'text': content})
-            else:
-                print(content)
-                sites[index].update({'text': 'Не удалось взять информацию'})
-
+                new_sites.append(sites[index])
+                
     finally:
         page.quit()
     
@@ -151,3 +150,13 @@ def route_research(state: State):
         return 'retry'
     else:
         return 'ok'
+
+
+def route_news(state: State):
+    news = state.news
+    
+    if news:
+        return 'ok'
+    
+    print('Неудалось спарсить новости. Пробуем еще раз')
+    return 'retry'
