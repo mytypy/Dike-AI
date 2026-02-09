@@ -178,3 +178,4 @@ settings.yaml
 .env
 .env.*
 !.env.example
+profile
