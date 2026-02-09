@@ -4,9 +4,18 @@ import trafilatura
 from urllib.parse import urlparse
 from random import shuffle
 from typing import List, Dict
-from models.models import State, Choicer
-from constants.constants import BLACKLIST, BLOCKED_EXTENSIONS
-from DrissionPage import ChromiumPage
+from models.models import State, Choicer, ContentAnalysis, FinalSummary, Claim
+from constants.constants import (
+        BLACKLIST,
+        BLOCKED_EXTENSIONS,
+        CLEAN_WRAP_RE,
+        BLACKLIST_SUFFIXES,
+        MODEL_FOR_COLLECTING_DATA_FROM_SITES
+        )
+from constants.prompts import SYSTEM_PROMPT_FOR_SUMMARY
+from DrissionPage import ChromiumPage, ChromiumOptions
+from agent.agent import Agent
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
 def concat_sites_names(trusted_sites: List):
@@ -15,13 +24,6 @@ def concat_sites_names(trusted_sites: List):
 
 def format_snippets(data: List[dict]):
     return "\n".join(f"{index}. {value['snippet'].title()}" for index, value in enumerate(data)).replace('...', '')
-
-
-BLACKLIST_SUFFIXES = tuple("." + domain for domain in BLACKLIST)
-
-BLOCKED_EXTENSIONS = ('.exe', '.zip', '.rar', '.pdf', '.docx') 
-
-CLEAN_WRAP_RE = re.compile(r'^[<\("]*|[>\)"\.,!?;:]*$')
 
 
 def normalize_url(raw: str) -> str:
@@ -79,6 +81,7 @@ def is_blacklisted(url: str) -> bool:
 
     return False
 
+
 def has_blocked_extension(url: str) -> bool:
     """Проверяет расширение файла в пути URL"""
     if not url:
@@ -114,7 +117,10 @@ def blacklist_filter(results: List[Dict], shuffle_results: bool = True) -> List[
 
 
 def parse_text(sites: List[dict]):
-    page = ChromiumPage()
+    co = ChromiumOptions()
+    co.set_user_data_path('profile')
+    page = ChromiumPage(co)
+
     new_sites = []
     
     try:
@@ -122,6 +128,7 @@ def parse_text(sites: List[dict]):
             link = site_data['link']
             
             page.get(link, timeout=5, retry=1)
+            page.scroll.down(500)
             
             content = trafilatura.extract(page.html)
 
@@ -154,10 +161,97 @@ def route_research(state: State):
 
 
 def route_news(state: State):
-    news = state.news
+    downloaded_news = state.news
     
-    if news:
+    if len(downloaded_news) > 0:
         return 'ok'
     
-    logging.error('Неудалось спарсить новости. Пробуем еще раз')
-    return 'retry'
+    else:
+        logging.error("Не удалось скачать ни одной страницы. Пробуем перефразировать запрос.")
+        
+        return 'retry'
+    
+def normalize_data_combined(summary: List[str], tones: List[str]) -> str:
+    combined_data = []
+    
+    for index, (text, tone) in enumerate(zip(summary, tones), start=1):
+        combined_data.append(f"Часть {index} (Тон: {tone}):\n{text}\n")
+    
+    return "\n".join(combined_data)
+    
+    
+def make_chunks_and_go_model(agent: Agent, text: str):
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=6000,
+        chunk_overlap=500,  
+        separators=["\n\n", "\n", ". ", " ", ""]
+    )
+    
+    claims = []
+    summary = []
+    tones = []
+    
+    texts = text_splitter.split_text(text)
+    
+    if len(texts) == 1:
+        logging.info('Статья пошла на анализ без чанков')
+        result: ContentAnalysis = agent.invoke({'text': text})
+        
+        return result
+    
+    for index, chunk in enumerate(texts):
+        logging.info(f'<make_chunks_and_go_model> итераця с чанком №{index}...')
+    
+        result: ContentAnalysis = agent.invoke({'text': chunk})
+        summary.append(result.summary)
+        tones.append(result.tone)
+        
+        claims.extend(result.key_claims)
+    
+    summary = normalize_data_combined(summary, tones)
+    
+    mid_agent = Agent(agent_name='Midlleware summary',
+                      model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, 
+                      system_prompt=SYSTEM_PROMPT_FOR_SUMMARY, 
+                      input_variables=['summary_context'],
+                      pydantic_object=FinalSummary)
+    
+    logging.info('Суммаризуем все данные (sumamry, tones)')
+    
+    result: FinalSummary = mid_agent.invoke({
+        'summary_context': summary
+    })
+    
+    return ContentAnalysis(
+        summary=result.summary,
+        key_claims=claims,
+        tone=result.tone
+    )
+
+
+def union_context_for_expert(from_exctractor: List[ContentAnalysis]) -> str:
+    full_context = """"""
+    
+    for index, ca_object in enumerate(from_exctractor, start=1):
+        claims_list = []
+        
+        for claim in ca_object.key_claims:
+            claim_str = (
+                f"  - [{claim.claim_type}] {claim.statement}\n"
+                f"    Цитата: \"{claim.quote}\" (Уверенность: {claim.confidence}%)"
+            )
+            claims_list.append(claim_str)
+        
+        claims_text = "\n".join(claim_str)
+        
+        source_block = (
+            f"### ИСТОЧНИК №{index}\n"
+            f"**Краткая выжимка:** {ca_object.summary}\n"
+            f"**Тон:** {ca_object.tone}\n"
+            f"**Ключевые факты и утверждения:**\n"
+            f"{claims_text}\n"
+            f"{'-'*40}\n\n"
+        )
+        full_context += source_block
+    
+    return full_context

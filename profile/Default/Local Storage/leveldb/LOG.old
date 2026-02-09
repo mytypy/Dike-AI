@@ -1,0 +1,6 @@
+2026/02/09-16:29:44.387 5 Reusing MANIFEST /home/sanchez/PythonProjects/BigChallenges2026/profile/Default/Local Storage/leveldb/MANIFEST-000001
+2026/02/09-16:29:44.391 5 Recovering log #3
+2026/02/09-16:29:44.391 5 Reusing old log /home/sanchez/PythonProjects/BigChallenges2026/profile/Default/Local Storage/leveldb/000003.log 
+2026/02/09-16:29:52.724 7 Level-0 table #5: started
+2026/02/09-16:29:52.731 7 Level-0 table #5: 19901 bytes OK
+2026/02/09-16:29:52.735 7 Delete type=0 #3

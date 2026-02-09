@@ -16,6 +16,7 @@ class ResultsOutput(BaseModel):
 class ResponseQuestionOutput(BaseModel):
     response: str = Field(..., description='Сформулированный ответ')
     
+
 class Claim(BaseModel):
     statement: str = Field(..., description="Четкое утверждение, сформулированное в одном предложении. Например: 'Инфляция выросла на 5%'.")
     quote: str = Field(..., description="Точная цитата из текста, подтверждающая это утверждение.")
@@ -24,8 +25,13 @@ class Claim(BaseModel):
 
 
 class ContentAnalysis(BaseModel):
-    summary: str = Field(..., description="Краткая объективная выжимка всего текста (3-4 предложения).")
+    summary: str = Field(..., description="Единое связное краткое содержание всей статьи.")
     key_claims: List[Claim] = Field(..., description="Список ключевых тезисов, фактов и заявлений, требующих внимания.")
+    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC"] = Field(..., description="Общий тон статьи.")
+
+
+class FinalSummary(BaseModel):
+    summary: str = Field(..., description="Единое связное краткое содержание всей статьи.")
     tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC"] = Field(..., description="Общий тон статьи.")
     
     
@@ -37,3 +43,4 @@ class State(BaseModel):
     news: List[dict] = Field(..., default_factory=list)
     from_parse_news: List[dict] = Field(..., default_factory=list)
     from_exctractor: List[ContentAnalysis] = Field(..., default_factory=list)
+    expert_opinion: str = None

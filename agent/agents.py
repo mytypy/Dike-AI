@@ -6,15 +6,27 @@ from constants.constants import (
     MODEL_FOR_PROMPT_ENGINEERING,
     MODEL_FOR_NEWS_SELECTION,
     MODEL_FOR_COLLECTING_DATA_FROM_SITES,
-    MODEL_FOR_EXPERTING,
+    MODEL_FOR_EXPERTING
+    )
+
+from constants.prompts import (
     SYSTEM_PROMPT_FOR_NEWS_SELECTION,
     SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
-    SYSTEM_PROMPT_EXCTRACTOR,
-    )
-from functions.functions import format_snippets, format_snippets, get_news, parse_text
+    SYSTEM_PROMPT_EXCTRACTOR
+)
+from functions.functions import format_snippets, format_snippets, get_news, parse_text, make_chunks_and_go_model
 from agent.agent import Agent
 from agent.error import error_invoke_handler
 
+
+def finaly_expert(state: State):
+    print(state.from_exctractor)
+    
+    agent = Agent(agent_name='Expert', model_name=MODEL_FOR_EXPERTING, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
+                  input_variables=['text'],
+                  pydantic_object=ContentAnalysis
+                  )
+    
     
 def parse_news(state: State):
     """
@@ -41,11 +53,9 @@ def parse_news(state: State):
             continue
         
         logging.info(f'Ищем нужные нам данные в статье: {i['title']}')
+        
         try:
-            result: ContentAnalysis = agent.invoke({
-                # "text": text[:round(len(text) / 2)]
-                "text": text[:6000]
-            })
+            result = make_chunks_and_go_model(agent=agent, text=text)
         except Exception as er:
             logging.error(f'Получили ошибку на статье: {i['title']}...{er}. Пробуем еще раз...')
             
@@ -55,9 +65,10 @@ def parse_news(state: State):
             while counter <= max_retries:
                 try:
                     logging.info(f'Попытка №{counter}...')
-                    result: ContentAnalysis = agent.invoke({"text": text[:6000]})
+                    result: ContentAnalysis = make_chunks_and_go_model(agent=agent, text=text)
                     
                     if result:
+                        from_exctraction.append(result)
                         break
                     
                 except Exception as er:

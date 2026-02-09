@@ -1,10 +1,9 @@
 import logging
-from typing import List
 
 
 from langgraph.graph import StateGraph, END
-from models.models import ContentAnalysis, Claim, State, ContentAnalysis
-from functions.functions import route_research, route_news
+from models.models import State
+from functions.functions import route_research, route_news, union_context_for_expert
 from search.search import search
 from agent.agents import genertae_valid_question, news_selection, parse_news, site_parser
 
@@ -35,7 +34,7 @@ builder.add_conditional_edges(
     route_news,
     {
         'ok': 'parse_news',
-        'retry': 'site_parser'
+        'retry': 'generate_question'
     }
 )
 
@@ -58,17 +57,5 @@ if __name__ == '__main__':
 '''
     
     final_state = graph.invoke({'start_query': start_query})
+    print(union_context_for_expert(from_exctractor=final_state['from_exctractor']))
     
-    for index, ca_object in enumerate(final_state['from_exctractor'], start=1):
-        ca_object: ContentAnalysis = ca_object
-        keys_claims: List[Claim] = ca_object.key_claims
-        keys_str = ' '.join([f'Четкое утверждение: {i.statement}\nТочная цитата из текста: {i.quote}\nТип удтверждения: {i.claim_type}\nНасколько уверенно автор заявляет это: {i.confidence}%\n' for i in keys_claims])
-        
-        logging.info(f"""
-Сайт №{index}:
-Краткая выжимка: {ca_object.summary}
-Общий тон статьи: {ca_object.tone}
-
-{keys_str}
-\n\n
-""")

@@ -21,7 +21,7 @@ class Agent:
     
         prompt = PromptTemplate(
             template=self.system_prompt, 
-            input_variables=['text'],
+            input_variables=self.input_var,
             partial_variables={'format_instructions': parser.get_format_instructions()}
         )
 
