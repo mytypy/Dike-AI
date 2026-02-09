@@ -23,7 +23,6 @@ def finaly_expert(state: State):
     print(state.from_exctractor)
     
     agent = Agent(agent_name='Expert', model_name=MODEL_FOR_EXPERTING, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
-                  input_variables=['text'],
                   pydantic_object=ContentAnalysis
                   )
     
@@ -36,11 +35,10 @@ def parse_news(state: State):
 
     
     agent = Agent(agent_name='Parser', model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
-                  input_variables=['text'],
-                  pydantic_object=ContentAnalysis
-                  )
+                  pydantic_object=ContentAnalysis)
     
     logging.info(f'{agent} начал свою работу')
+    
     for i in state.news:
         text = i['text']
         
@@ -98,13 +96,17 @@ def news_selection(state: State):
     News expert - это агент, который отбирает новости под вопрос пользователя
     """
     agent = Agent(agent_name='News expert', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
-                  input_variables=['query', 'snippets'],
                   pydantic_object=ResultsOutput
                   )
-            
+    
+    input_data = f"""
+Вопрос пользователя: {state.query}
+
+Snippets List:
+{format_snippets(state.search_data)}
+    """
     result: ResultsOutput = agent.invoke({
-        "query": state.query,
-        "snippets": format_snippets(state.search_data)
+        "input_data": input_data
     })
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
@@ -124,14 +126,13 @@ def genertae_valid_question(state: State):
         query = state.start_query
         
     agent = Agent(agent_name='Prompt engineer', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
-                  input_variables=['query'],
                   pydantic_object=ResponseQuestionOutput
                   )
 
     logging.info(f'{agent} получил на вход: {query}')
 
     result: ResponseQuestionOutput = agent.invoke({
-        "query": query,
+        "input_data": query,
     })
     
     result.response = result.response.capitalize()

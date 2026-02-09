@@ -139,7 +139,7 @@ def parse_text(sites: List[dict]):
     finally:
         page.quit()
     
-    return sites
+    return new_sites
     
     
 def get_news(choices: List[Choicer], search_news: List[dict]) -> List[dict]:
@@ -195,17 +195,16 @@ def make_chunks_and_go_model(agent: Agent, text: str):
     
     if len(texts) == 1:
         logging.info('Статья пошла на анализ без чанков')
-        result: ContentAnalysis = agent.invoke({'text': text})
+        result: ContentAnalysis = agent.invoke({'input_data': text})
         
         return result
     
     for index, chunk in enumerate(texts):
         logging.info(f'<make_chunks_and_go_model> итераця с чанком №{index}...')
     
-        result: ContentAnalysis = agent.invoke({'text': chunk})
+        result: ContentAnalysis = agent.invoke({'input_data': chunk})
         summary.append(result.summary)
         tones.append(result.tone)
-        
         claims.extend(result.key_claims)
     
     summary = normalize_data_combined(summary, tones)
@@ -213,13 +212,12 @@ def make_chunks_and_go_model(agent: Agent, text: str):
     mid_agent = Agent(agent_name='Midlleware summary',
                       model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, 
                       system_prompt=SYSTEM_PROMPT_FOR_SUMMARY, 
-                      input_variables=['summary_context'],
                       pydantic_object=FinalSummary)
     
     logging.info('Суммаризуем все данные (sumamry, tones)')
     
     result: FinalSummary = mid_agent.invoke({
-        'summary_context': summary
+        'input_data': summary
     })
     
     return ContentAnalysis(
@@ -242,7 +240,7 @@ def union_context_for_expert(from_exctractor: List[ContentAnalysis]) -> str:
             )
             claims_list.append(claim_str)
         
-        claims_text = "\n".join(claim_str)
+        claims_text = "".join(claims_list)
         
         source_block = (
             f"### ИСТОЧНИК №{index}\n"
