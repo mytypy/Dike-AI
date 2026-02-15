@@ -70,7 +70,7 @@ BLACKLIST = {
     "player.vimeo.com",
     "mediafire.com",
     "mixcloud.com",
-    "soundcloud.com",
+    "soundcloud.com"
 }
 
 

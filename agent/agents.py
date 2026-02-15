@@ -1,7 +1,7 @@
 import logging
 
 
-from models.models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, State, ContentAnalysis
+from models.models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, State, ContentAnalysis, ExpertOpinion
 from constants.constants import ( 
     MODEL_FOR_PROMPT_ENGINEERING,
     MODEL_FOR_NEWS_SELECTION,
@@ -12,19 +12,27 @@ from constants.constants import (
 from constants.prompts import (
     SYSTEM_PROMPT_FOR_NEWS_SELECTION,
     SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
-    SYSTEM_PROMPT_EXCTRACTOR
+    SYSTEM_PROMPT_EXCTRACTOR, 
+    SYSTEM_PROMPT_FOR_EXPERT
 )
-from functions.functions import format_snippets, format_snippets, get_news, parse_text, make_chunks_and_go_model
+from functions.functions import format_snippets, format_snippets, get_news, parse_text, make_chunks_and_go_model, union_context_for_expert
 from agent.agent import Agent
 from agent.error import error_invoke_handler
 
 
-def finaly_expert(state: State):
-    print(state.from_exctractor)
+def finaly_expert(state: State):    
+    agent = Agent(agent_name='Expert', model_name=MODEL_FOR_EXPERTING,
+                  system_prompt=SYSTEM_PROMPT_FOR_EXPERT,
+                  pydantic_object=ExpertOpinion)
     
-    agent = Agent(agent_name='Expert', model_name=MODEL_FOR_EXPERTING, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
-                  pydantic_object=ContentAnalysis
-                  )
+    context, facts = union_context_for_expert(from_exctractor=state.from_exctractor)
+    context = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n' + context
+    
+    logging.info(f'{agent} начал свою работу')
+    
+    result = agent.invoke({"input_data": context})
+    
+    return {'expert_opinion': result, 'indexing_facts': facts}
     
     
 def parse_news(state: State):
@@ -105,12 +113,14 @@ def news_selection(state: State):
 Snippets List:
 {format_snippets(state.search_data)}
     """
+    logging.info(input_data)
     result: ResultsOutput = agent.invoke({
         "input_data": input_data
     })
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
     logging.info(f'{agent} отработал: осталось {len(result.results)} новостей из {len(state.search_data)}')
+    
     
     return {'validated_titles': result}
 

@@ -2,24 +2,27 @@ import logging
 
 
 from langgraph.graph import StateGraph, END
-from models.models import State
+from models.models import State, ExpertOpinion
 from functions.functions import route_research, route_news, union_context_for_expert
 from search.search import search
-from agent.agents import genertae_valid_question, news_selection, parse_news, site_parser
+from agent.agents import genertae_valid_question, news_selection, parse_news, site_parser, finaly_expert
 
 
 builder = StateGraph(State)
+
 builder.add_node("generate_question", genertae_valid_question)
 builder.add_node("generate_news_selection", news_selection)
 builder.add_node("parse_news", parse_news)
 builder.add_node("search", search)
 builder.add_node("site_parser", site_parser)
+builder.add_node('expert', finaly_expert)
 builder.set_entry_point('generate_question')
 
 builder.add_edge("generate_question", "search")
 builder.add_edge("generate_news_selection", "site_parser")
 builder.add_edge("site_parser", "parse_news")
-builder.add_edge('parse_news', END)
+builder.add_edge('parse_news', 'expert')
+builder.add_edge('expert', END)
 builder.add_conditional_edges(
     'search',
     route_research,
@@ -50,12 +53,23 @@ with open("agent.png", "wb") as f:
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     start_query = '''
-Женатые люди зарабатывают на 75% больше холостых — исследование
+Секс и даже мысли о нём ускоряют рост бороды — исследование.
 
-Их профессиональная эффективность выше, как и вероятность карьерного роста. Причина кроется в эффекте «добросовестного партнера»: стабильные и поддерживающие отношения формируют среду, в которой человек может полностью реализовать себя и достичь большей продуктивности.
+Всё просто: когда человек испытывает возбуждение (даже мысленное), происходит скачок уровня тестостерона, который влияет на мышцы, поведение и рост волос.
 
+При этом организму всё равно, реальный это секс или фантазия — гормональная система всё равно бустит рост волос, а на лице волосяные луковицы особенно чувствительны к тестостерону.
+
+Эффект заметили случайно: мужчина жил в изоляции и регулярно измерял рост щетины, и каждый раз перед поездкой к женщине его борода начинала расти быстрее.
+
+В итоге одного предвкушения было достаточно, чтобы запустить выработку гормонов.
 '''
     
     final_state = graph.invoke({'start_query': start_query})
-    print(union_context_for_expert(from_exctractor=final_state['from_exctractor']))
+    indexing_facts = final_state['indexing_facts']
+    expert: ExpertOpinion = final_state['expert_opinion']
+    
+    for fact_id in expert.facts_ids:
+        print(indexing_facts[fact_id - 1], end='\n\n')
+    
+    print(f'Мнение эксперта: {final_state['expert_opinion'].response}')
     

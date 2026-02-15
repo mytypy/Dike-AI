@@ -214,7 +214,7 @@ def make_chunks_and_go_model(agent: Agent, text: str):
                       system_prompt=SYSTEM_PROMPT_FOR_SUMMARY, 
                       pydantic_object=FinalSummary)
     
-    logging.info('Суммаризуем все данные (sumamry, tones)')
+    logging.info('Суммаризуем все данные sumamry | tones')
     
     result: FinalSummary = mid_agent.invoke({
         'input_data': summary
@@ -227,8 +227,9 @@ def make_chunks_and_go_model(agent: Agent, text: str):
     )
 
 
-def union_context_for_expert(from_exctractor: List[ContentAnalysis]) -> str:
+def union_context_for_expert(from_exctractor: List[ContentAnalysis]) -> tuple[str, list]:
     full_context = """"""
+    facts = []
     
     for index, ca_object in enumerate(from_exctractor, start=1):
         claims_list = []
@@ -244,12 +245,13 @@ def union_context_for_expert(from_exctractor: List[ContentAnalysis]) -> str:
         
         source_block = (
             f"### ИСТОЧНИК №{index}\n"
-            f"**Краткая выжимка:** {ca_object.summary}\n"
-            f"**Тон:** {ca_object.tone}\n"
-            f"**Ключевые факты и утверждения:**\n"
+            f"**SUMMARY.Краткая выжимка:** {ca_object.summary}\n"
+            f"**TONE.Тон:** {ca_object.tone}\n"
+            f"**KEY_CLAIMS.Ключевые факты и утверждения:**\n"
             f"{claims_text}\n"
             f"{'-'*40}\n\n"
         )
+        facts.append(source_block)
         full_context += source_block
     
-    return full_context
+    return ("###ФАКТЫ:\n" + full_context, facts)

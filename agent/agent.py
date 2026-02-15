@@ -13,14 +13,24 @@ class Agent:
         
         
         self.llm = OllamaLLM(model=model_name, format='json', temperature=0, num_ctx=8192 )
+                            
         self.parser = PydanticOutputParser(pydantic_object=pydantic_object)
         self.prompt_template = ChatPromptTemplate.from_messages([
-                ("system", "{system_prompt}\n\n###ВАЖНО: Следуй этому формату:\n{format_instructions}"),
-                ("human", "{input_data}")]).partial(
-        format_instructions=self.parser.get_format_instructions(),
-        system_prompt=self.system_prompt
+            (
+                "system", 
+                "{system_prompt}\n\n### ФОРМАТ ОТВЕТА (JSON):\n{format_instructions}"
+            ),
+            (
+                "human", 
+                "{input_data}"
+            )
+        ]).partial(
+            format_instructions=self.parser.get_format_instructions(),
+            system_prompt=system_prompt
         )
+
         self.chain = self.prompt_template | self.llm | self.parser
+
 
     def invoke(self, query):
         return self.chain.invoke(query)
