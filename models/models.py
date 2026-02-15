@@ -33,8 +33,13 @@ class ContentAnalysis(BaseModel):
 class FinalSummary(BaseModel):
     summary: str = Field(..., description="Единое связное краткое содержание всей статьи.")
     tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC"] = Field(..., description="Общий тон статьи.")
-    
-    
+
+
+class ExpertOpinion(BaseModel):
+    response: str = Field(..., description="Развернутое аналитическое заключение (эссе). Текст должен быть связным, содержать прямой ответ и аргументацию.")
+    facts_ids: List[int] = Field(..., description="Список уникальных ID фактов (из входных данных), которые были использованы для формирования этого ответа.")
+
+
 class State(BaseModel):
     start_query: str
     query: Optional[ResponseQuestionOutput] = None
@@ -43,4 +48,5 @@ class State(BaseModel):
     news: List[dict] = Field(..., default_factory=list)
     from_parse_news: List[dict] = Field(..., default_factory=list)
     from_exctractor: List[ContentAnalysis] = Field(..., default_factory=list)
-    expert_opinion: str = None
+    indexing_facts: List[str] = Field(..., default_factory=list)
+    expert_opinion: ExpertOpinion = None
