@@ -1,13 +1,38 @@
 services:
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
-    ports:
-      - "11434:11434"
-    volumes:
-      - ollama:/root/.ollama
-    restart: unless-stopped
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ollama
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ollama:/root/.ollama
+  #   restart: unless-stopped
+  #   gpus: all
+  vllm-server:
+    image: vllm/vllm-openai:v0.14.1
+    container_name: vllm-server
+    runtime: nvidia
+    env_file:
+      - .env
     gpus: all
+    volumes:
+      - /scratch/hf_cache:/root/.cache/huggingface
+    ipc: host
+    ports:
+      - "8000:8000"
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN}
+      - PYTORCH_ALLOC_CONF=expandable_segments:True
+      - LD_LIBRARY_PATH=/lib/x86_64-linux-gnu:/usr/local/cuda/lib64
+
+    # command: --model gaunernst/gemma-3-27b-it-int4-awq #--pipeline-parallel-size 2 --gpu-memory-utilization 0.99 --max-model-len 4096
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f --connect-timeout 4 --max-time 9 http://127.0.0.1:8000/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 1200s
+    restart: always
 
   caddy:
     container_name: caddy
@@ -65,7 +90,7 @@ networks:
   searxng:
 
 volumes:
-  ollama:
+  # ollama:
   caddy-data:
   caddy-config:
   valkey-data2:

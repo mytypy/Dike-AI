@@ -53,7 +53,7 @@ with open("agent.png", "wb") as f:
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     start_query = '''
-Путин умер?
+asf
 '''
     try:
         final_state = graph.invoke({'start_query': start_query})
