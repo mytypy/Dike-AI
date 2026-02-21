@@ -17,7 +17,7 @@ from constants.prompts import (
 )
 from functions.functions import format_snippets, format_snippets, get_news, parse_text, make_chunks_and_go_model, union_context_for_expert
 from agent.agent import Agent
-from agent.error import error_invoke_handler
+from agent.error import error_invoke_handler, ai_retryies
 
 
 def finaly_expert(state: State):    
@@ -30,7 +30,13 @@ def finaly_expert(state: State):
     
     logging.info(f'{agent} начал свою работу')
     
-    result = agent.invoke({"input_data": context})
+    result: ResponseQuestionOutput = ai_retryies(
+            max_retries=5,
+            agent=agent,
+            error_msg=f'Получили ошибку у {agent}',
+            final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
+            data_for_agent={"input_data": context}
+            )
     
     return {'expert_opinion': result, 'indexing_facts': facts}
     
@@ -50,55 +56,26 @@ def parse_news(state: State):
     for i in state.news:
         text = i['text']
         
-        if not text or len(text) < 200:
-            logging.warning(f"Скипаем статью {i['title']} — слишком короткий текст")
-            continue
-            
-        elif "{" in text[:50] and "}" in text[:50]:
-            logging.warning(f"Скипаем статью {i['title']} — похоже на код")
-            continue
+        logging.info(f'Ищем нужные нам данные в статье: {i['title']}. {i['link']}')
         
-        logging.info(f'Ищем нужные нам данные в статье: {i['title']}')
-        
-        try:
-            result = make_chunks_and_go_model(agent=agent, text=text)
-        except Exception as er:
-            logging.error(f'Получили ошибку на статье: {i['title']}...{er}. Пробуем еще раз...')
-            
-            counter = 1
-            max_retries = 3
-            
-            while counter <= max_retries:
-                try:
-                    logging.info(f'Попытка №{counter}...')
-                    result: ContentAnalysis = make_chunks_and_go_model(agent=agent, text=text)
-                    
-                    if result:
-                        from_exctraction.append(result)
-                        break
-                    
-                except Exception as er:
-                    counter += 1
-                    logging.error(f'Ошибка парсинга (попытка {counter-1}): {er}')
-            
-            else:
-                logging.error(f"Не удалось распарсить статью {i['title']} после {max_retries} попыток. Пропускаем.")
-                continue
-        else:
-            from_exctraction.append(result)
+        result = make_chunks_and_go_model(agent=agent, text=text)
+        from_exctraction.append(result)
     
     return {'from_parse_news': state.news, 'from_exctractor': from_exctraction}
 
 
 def site_parser(state: State):
     logging.info('Парсим текст новостей')
+    
     news_for_sorting = get_news(state.validated_titles.results, state.search_data)
     news = parse_text(news_for_sorting)
     
-    return {'news': news}
+    if len(news) == 0:
+        return {'news': news, 'counter': state.counter + 1}
+    
+    return {'news': news, 'counter': 0}
 
 
-@error_invoke_handler 
 def news_selection(state: State):
     """
     News expert - это агент, который отбирает новости под вопрос пользователя
@@ -114,18 +91,18 @@ Snippets List:
 {format_snippets(state.search_data)}
     """
     logging.info(input_data)
-    result: ResultsOutput = agent.invoke({
-        "input_data": input_data
-    })
+    
+    result: ResultsOutput = ai_retryies(max_retries=5, agent=agent, error_msg=f'Получили ошибку у {agent}',
+                                        final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
+                                        data_for_agent={"input_data": input_data})
+
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
     logging.info(f'{agent} отработал: осталось {len(result.results)} новостей из {len(state.search_data)}')
     
-    
     return {'validated_titles': result}
 
 
-@error_invoke_handler
 def genertae_valid_question(state: State):
     """
     Prompt engineer - это агент, который переформулировывает вопрос пользователя под поисковик
@@ -141,9 +118,9 @@ def genertae_valid_question(state: State):
 
     logging.info(f'{agent} получил на вход: {query}')
 
-    result: ResponseQuestionOutput = agent.invoke({
-        "input_data": query,
-    })
+    result: ResponseQuestionOutput = ai_retryies(max_retries=5, agent=agent, error_msg=f'Получили ошибку у {agent}',
+                                                 final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
+                                                 data_for_agent={"input_data": query})
     
     result.response = result.response.capitalize()
     logging.info(f'Получили ответ от {agent}: {result}')

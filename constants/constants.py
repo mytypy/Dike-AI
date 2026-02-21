@@ -11,8 +11,6 @@ BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx"}
 
 
 BLACKLIST = {
-    "cyberleninka.ru",
-    "wikipedia.org",
     "youtube.com",
     "youtu.be",
     "vimeo.com",

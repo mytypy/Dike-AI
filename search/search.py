@@ -30,9 +30,9 @@ def search(state: State):
     if response_error:
         logging.error(response_error)
         
-        return {'search_data': []}
+        return {'search_data': [], 'counter': state.counter + 1}
     else:
         logging.info('Получен ответ от мета-поисковика')
         blacklist_filter(results)
         
-        return {'search_data': results}
+        return {'search_data': results, 'counter': 0}

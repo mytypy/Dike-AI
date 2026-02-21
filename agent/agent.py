@@ -31,7 +31,6 @@ class Agent:
 
         self.chain = self.prompt_template | self.llm | self.parser
 
-
     def invoke(self, query):
         return self.chain.invoke(query)
     

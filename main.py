@@ -53,23 +53,18 @@ with open("agent.png", "wb") as f:
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     start_query = '''
-Секс и даже мысли о нём ускоряют рост бороды — исследование.
-
-Всё просто: когда человек испытывает возбуждение (даже мысленное), происходит скачок уровня тестостерона, который влияет на мышцы, поведение и рост волос.
-
-При этом организму всё равно, реальный это секс или фантазия — гормональная система всё равно бустит рост волос, а на лице волосяные луковицы особенно чувствительны к тестостерону.
-
-Эффект заметили случайно: мужчина жил в изоляции и регулярно измерял рост щетины, и каждый раз перед поездкой к женщине его борода начинала расти быстрее.
-
-В итоге одного предвкушения было достаточно, чтобы запустить выработку гормонов.
+Путин умер?
 '''
-    
-    final_state = graph.invoke({'start_query': start_query})
-    indexing_facts = final_state['indexing_facts']
-    expert: ExpertOpinion = final_state['expert_opinion']
-    
-    for fact_id in expert.facts_ids:
-        print(indexing_facts[fact_id - 1], end='\n\n')
-    
-    print(f'Мнение эксперта: {final_state['expert_opinion'].response}')
+    try:
+        final_state = graph.invoke({'start_query': start_query})
+    except Exception as er:
+        logging.info(er)
+    else:
+        indexing_facts = final_state['indexing_facts']
+        expert: ExpertOpinion = final_state['expert_opinion']
+        
+        for fact_id in expert.facts_ids:
+            print(indexing_facts[fact_id - 1], end='\n\n')
+            
+        print(f'Мнение эксперта: {final_state['expert_opinion'].response}')
     

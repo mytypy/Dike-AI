@@ -16,6 +16,8 @@ from constants.prompts import SYSTEM_PROMPT_FOR_SUMMARY
 from DrissionPage import ChromiumPage, ChromiumOptions
 from agent.agent import Agent
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langgraph.types import Command
+from agent.error import ai_retryies
 
 
 def concat_sites_names(trusted_sites: List):
@@ -131,8 +133,18 @@ def parse_text(sites: List[dict]):
             page.scroll.down(500)
             
             content = trafilatura.extract(page.html)
-
-            if content:
+            
+            if not content or len(content) < 200:
+                logging.warning(f"Скипаем статью {site_data['title']} — слишком короткий текст")
+                logging.info(content)
+                continue
+            
+            elif "{" in content[:50] and "}" in content[:50]:
+                logging.warning(f"Скипаем статью {site_data['title']} — похоже на код")
+                logging.info(content)
+                continue
+            
+            else:
                 sites[index].update({'text': content})
                 new_sites.append(sites[index])
                 
@@ -152,9 +164,12 @@ def get_news(choices: List[Choicer], search_news: List[dict]) -> List[dict]:
     
     
 def route_research(state: State):
-    error = state.search_data[0].get('Result')
-    
-    if error:
+    data = state.search_data
+    max_retries = 5
+
+    if state.counter > max_retries:
+        raise RuntimeError('Неудалось сформировать данные о новости/факте после 5 поптыок. Обратитесь к @zxcmeee')
+    elif len(data) == 0:
         return 'retry'
     else:
         return 'ok'
@@ -162,14 +177,18 @@ def route_research(state: State):
 
 def route_news(state: State):
     downloaded_news = state.news
+    max_retries = 5
     
-    if len(downloaded_news) > 0:
+    if state.counter > max_retries:
+        raise RuntimeError('Не удалось скачать ни одну страницу после 5 попыток. Обратитесь к @zxcmeee')
+    
+    elif len(downloaded_news) > 0:
         return 'ok'
     
     else:
-        logging.error("Не удалось скачать ни одной страницы. Пробуем перефразировать запрос.")
-        
+        logging.error("Не удалось скачать ни одной страницы. Пробуем перефразировать запрос.")        
         return 'retry'
+    
     
 def normalize_data_combined(summary: List[str], tones: List[str]) -> str:
     combined_data = []
@@ -188,42 +207,75 @@ def make_chunks_and_go_model(agent: Agent, text: str):
     )
     
     claims = []
-    summary = []
+    summary_list = []
     tones = []
+    MAX_RETRIES = 5
     
     texts = text_splitter.split_text(text)
     
     if len(texts) == 1:
         logging.info('Статья пошла на анализ без чанков')
-        result: ContentAnalysis = agent.invoke({'input_data': text})
-        
+        result: ContentAnalysis = ai_retryies(
+            max_retries=MAX_RETRIES, 
+            agent=agent, 
+            error_msg=f'Ошибка у {agent}',
+            final_err=f'Не удалось получить ответ от {agent}. Обратитесь к @zxcmeee',
+            data_for_agent={'input_data': text}
+        )
         return result
     
     for index, chunk in enumerate(texts):
-        logging.info(f'<make_chunks_and_go_model> итераця с чанком №{index}...')
+        logging.info(f'<make_chunks_and_go_model> итерация с чанком №{index}...')    
+        try:
+            result = ai_retryies(
+                max_retries=MAX_RETRIES, 
+                agent=agent, 
+                error_msg=f'Получили ошибку на чанке: №{index}. Пробуем еще раз...',
+                final_err=f'Не удалось распарсить чанк №{index} после {MAX_RETRIES} попыток. Пропускаем.',
+                data_for_agent={'input_data': chunk}
+            )
+        except Exception as e:
+            logging.warning(f'Чанк №{index} пропущен из-за ошибки: {e}')
+        else:
+            summary_list.append(result.summary)
+            tones.append(result.tone)
+            claims.extend(result.key_claims)
     
-        result: ContentAnalysis = agent.invoke({'input_data': chunk})
-        summary.append(result.summary)
-        tones.append(result.tone)
-        claims.extend(result.key_claims)
+    if len(summary_list) == 0:
+        raise RuntimeError('Не удалось распарсить факты ни из одного чанка. Обратитесь к @zxcmeee')
     
-    summary = normalize_data_combined(summary, tones)
+    normalized_text = normalize_data_combined(summary_list, tones)
     
-    mid_agent = Agent(agent_name='Midlleware summary',
-                      model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, 
-                      system_prompt=SYSTEM_PROMPT_FOR_SUMMARY, 
-                      pydantic_object=FinalSummary)
+    mid_agent = Agent(
+        agent_name='Middleware summary',
+        model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, 
+        system_prompt=SYSTEM_PROMPT_FOR_SUMMARY, 
+        pydantic_object=FinalSummary
+    )
     
-    logging.info('Суммаризуем все данные sumamry | tones')
+    logging.info('Суммаризуем все данные summary | tones')
     
-    result: FinalSummary = mid_agent.invoke({
-        'input_data': summary
-    })
+    try:
+        mid_result = ai_retryies(
+            max_retries=MAX_RETRIES, 
+            agent=mid_agent, 
+            error_msg='Получили ошибку у Middleware summary.',
+            final_err=f'Не удалось получить ответ после {MAX_RETRIES} от {mid_agent}. Обратитесь к @zxcmeee',
+            data_for_agent={'input_data': normalized_text}
+        )
+        final_summary = mid_result.summary
+        final_tone = mid_result.tone
+        
+    except Exception as e:
+        logging.error(f'Middleware agent упал: {e}')
+        
+        final_summary = summary_list[0] 
+        final_tone = tones[0]
     
     return ContentAnalysis(
-        summary=result.summary,
+        summary=final_summary,
         key_claims=claims,
-        tone=result.tone
+        tone=final_tone
     )
 
 
