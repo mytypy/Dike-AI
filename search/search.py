@@ -5,13 +5,14 @@
 # BASE_DIR = Path(__file__).resolve().parent.parent
 # sys.path.append(str(BASE_DIR))
 import logging
+import asyncio
 
 from langchain_community.utilities import SearxSearchWrapper
 from functions.functions import concat_sites_names, blacklist_filter
 from models.models import State
 
 
-def search(state: State):    
+async def search(state: State):    
     trusted_sites = []
         
     headers = {
@@ -21,18 +22,18 @@ def search(state: State):
     }
 
     wrapper = SearxSearchWrapper(searx_host='http://localhost:8080', headers=headers, k=15)
-    sites = concat_sites_names(trusted_sites=trusted_sites)
+    # sites = concat_sites_names(trusted_sites=trusted_sites)
     
-    query = f"{state.query.response} {sites}"
-    results = wrapper.results(query, categories='general', num_results=15)
-    response_error = results[0].get('Result')
+    query = state.query.response
+    results = await asyncio.to_thread(wrapper.results, query=query, categories='general', num_results=15)
+    response_len = len(results)
     
-    if response_error:
-        logging.error(response_error)
+    if response_len == 0:
+        logging.error(f'Вернули {response_len} сайтов ;(')
         
         return {'search_data': [], 'counter': state.counter + 1}
     else:
         logging.info('Получен ответ от мета-поисковика')
-        blacklist_filter(results)
+        results = blacklist_filter(results)
         
         return {'search_data': results, 'counter': 0}

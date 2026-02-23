@@ -1,9 +1,9 @@
 import logging
-
+import asyncio
 
 from langgraph.graph import StateGraph, END
 from models.models import State, ExpertOpinion
-from functions.functions import route_research, route_news, union_context_for_expert
+from functions.functions import route_research, route_news
 from search.search import search
 from agent.agents import genertae_valid_question, news_selection, parse_news, site_parser, finaly_expert
 
@@ -53,10 +53,10 @@ with open("agent.png", "wb") as f:
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     start_query = '''
-asf
+Путин умер?
 '''
     try:
-        final_state = graph.invoke({'start_query': start_query})
+        final_state = asyncio.run(graph.ainvoke({'start_query': start_query}))
     except Exception as er:
         logging.info(er)
     else:

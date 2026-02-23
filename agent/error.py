@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 import functools
@@ -21,10 +22,10 @@ def error_invoke_handler(func):
     return wrapper
 
 
-def ai_retryies(max_retries: int, agent, error_msg: str, final_err: str, data_for_agent):
+async def ai_retryies(max_retries: int, agent, error_msg: str, final_err: str, data_for_agent):
     error = None
     try:
-        result = agent.invoke(data_for_agent)
+        result = await agent.invoke(data_for_agent)
     except Exception as er:
         logging.error(f'{error_msg}. {er}')
         counter = 1
@@ -32,8 +33,9 @@ def ai_retryies(max_retries: int, agent, error_msg: str, final_err: str, data_fo
         while counter <= max_retries:
             try:
                 logging.info(f'Попытка №{counter}...')
+                await asyncio.sleep(1)
                 
-                result = agent.invoke(data_for_agent)
+                result = await agent.invoke(data_for_agent)
                 return result
             except Exception as er:
                 counter += 1

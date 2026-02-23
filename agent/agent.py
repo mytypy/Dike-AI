@@ -12,7 +12,7 @@ class Agent:
         self.is_debug = debug
         
         
-        self.llm = OllamaLLM(model=model_name, format='json', temperature=0, num_ctx=8192 )
+        self.llm = OllamaLLM(model=model_name, format='json', temperature=0, num_ctx=8192)
                             
         self.parser = PydanticOutputParser(pydantic_object=pydantic_object)
         self.prompt_template = ChatPromptTemplate.from_messages([
@@ -31,8 +31,8 @@ class Agent:
 
         self.chain = self.prompt_template | self.llm | self.parser
 
-    def invoke(self, query):
-        return self.chain.invoke(query)
+    async def invoke(self, query):
+        return await self.chain.invoke(query)
     
     def __str__(self):
         return f'<Agent {self.agent_name}>'

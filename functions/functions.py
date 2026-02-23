@@ -16,7 +16,6 @@ from constants.prompts import SYSTEM_PROMPT_FOR_SUMMARY
 from DrissionPage import ChromiumPage, ChromiumOptions
 from agent.agent import Agent
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langgraph.types import Command
 from agent.error import ai_retryies
 
 
@@ -163,7 +162,7 @@ def get_news(choices: List[Choicer], search_news: List[dict]) -> List[dict]:
     return news
     
     
-def route_research(state: State):
+async def route_research(state: State):
     data = state.search_data
     max_retries = 5
 
@@ -175,7 +174,7 @@ def route_research(state: State):
         return 'ok'
 
 
-def route_news(state: State):
+async def route_news(state: State):
     downloaded_news = state.news
     max_retries = 5
     
@@ -199,7 +198,7 @@ def normalize_data_combined(summary: List[str], tones: List[str]) -> str:
     return "\n".join(combined_data)
     
     
-def make_chunks_and_go_model(agent: Agent, text: str):
+async def make_chunks_and_go_model(agent: Agent, text: str):
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=6000,
         chunk_overlap=500,  
@@ -215,7 +214,7 @@ def make_chunks_and_go_model(agent: Agent, text: str):
     
     if len(texts) == 1:
         logging.info('Статья пошла на анализ без чанков')
-        result: ContentAnalysis = ai_retryies(
+        result: ContentAnalysis = await ai_retryies(
             max_retries=MAX_RETRIES, 
             agent=agent, 
             error_msg=f'Ошибка у {agent}',
@@ -227,7 +226,7 @@ def make_chunks_and_go_model(agent: Agent, text: str):
     for index, chunk in enumerate(texts):
         logging.info(f'<make_chunks_and_go_model> итерация с чанком №{index}...')    
         try:
-            result = ai_retryies(
+            result = await ai_retryies(
                 max_retries=MAX_RETRIES, 
                 agent=agent, 
                 error_msg=f'Получили ошибку на чанке: №{index}. Пробуем еще раз...',
@@ -256,7 +255,7 @@ def make_chunks_and_go_model(agent: Agent, text: str):
     logging.info('Суммаризуем все данные summary | tones')
     
     try:
-        mid_result = ai_retryies(
+        mid_result = await ai_retryies(
             max_retries=MAX_RETRIES, 
             agent=mid_agent, 
             error_msg='Получили ошибку у Middleware summary.',
