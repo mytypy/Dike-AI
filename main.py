@@ -43,11 +43,11 @@ builder.add_conditional_edges(
 
 
 graph = builder.compile()
-graph_png = graph.get_graph(xray=True)
-png_bytes = graph_png.draw_mermaid_png()
+# graph_png = graph.get_graph(xray=True)
+# png_bytes = graph_png.draw_mermaid_png()
 
-with open("agent.png", "wb") as f:
-    f.write(png_bytes)
+# with open("agent.png", "wb") as f:
+#     f.write(png_bytes)
 
 
 if __name__ == '__main__':
@@ -67,4 +67,3 @@ if __name__ == '__main__':
             print(indexing_facts[fact_id - 1], end='\n\n')
             
         print(f'Мнение эксперта: {final_state['expert_opinion'].response}')
-    

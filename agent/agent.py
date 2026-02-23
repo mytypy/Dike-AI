@@ -32,7 +32,7 @@ class Agent:
         self.chain = self.prompt_template | self.llm | self.parser
 
     async def invoke(self, query):
-        return await self.chain.invoke(query)
+        return await self.chain.ainvoke(query)
     
     def __str__(self):
         return f'<Agent {self.agent_name}>'
