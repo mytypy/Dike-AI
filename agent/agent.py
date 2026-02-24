@@ -1,4 +1,5 @@
 from langchain_ollama.llms import OllamaLLM
+from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
@@ -12,7 +13,10 @@ class Agent:
         self.is_debug = debug
         
         
-        self.llm = OllamaLLM(model=model_name, format='json', temperature=0, num_ctx=8192)
+        self.llm = ChatOpenAI(model=model_name, temperature=0, base_url='http://127.0.0.1:11434/v1', api_key='asda', 
+                              model_kwargs={
+        "response_format": {"type": "json_object"}
+    })
                             
         self.parser = PydanticOutputParser(pydantic_object=pydantic_object)
         self.prompt_template = ChatPromptTemplate.from_messages([

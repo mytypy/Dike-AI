@@ -1,13 +1,48 @@
 services:
-  ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ollama
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ollama:/root/.ollama
+  #   restart: unless-stopped
+  #   gpus: all
+  llm-model:
+    image: vllm/vllm-openai:latest
+    container_name: llm-model
     ports:
-      - "11434:11434"
+      - "8008:8000"
     volumes:
-      - ollama:/root/.ollama
+      - /home/DikeAI/llm:/model
+      - huggingface_cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    ipc: host
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN}
+      # - PYTORCH_ALLOC_CONF=expandable_segments:True
+    command: >
+      --model Qwen/Qwen2.5-72B-Instruct-AWQ
+      --quantization awq
+      --dtype half
+      --gpu-memory-utilization 0.95
+      --max-model-len 32768
+      --max-num-seqs 256
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 60s
+      timeout: 10s
+      retries: 10
     restart: unless-stopped
-    gpus: all
+
   # vllm-server:
   #   image: vllm/vllm-openai:v0.14.1
   #   container_name: vllm-server
@@ -26,13 +61,13 @@ services:
   #     - LD_LIBRARY_PATH=/lib/x86_64-linux-gnu:/usr/local/cuda/lib64
 
 
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "curl -f --connect-timeout 4 --max-time 9 http://127.0.0.1:8000/health || exit 1"]
-  #     interval: 15s
-  #     timeout: 10s
-  #     retries: 5
-  #     start_period: 1200s
-  #   restart: always
+    # healthcheck:
+    #   test: ["CMD-SHELL", "curl -f --connect-timeout 4 --max-time 9 http://127.0.0.1:8000/health || exit 1"]
+    #   interval: 15s
+    #   timeout: 10s
+    #   retries: 5
+    #   start_period: 1200s
+    # restart: always
 
   caddy:
     container_name: caddy
@@ -90,6 +125,7 @@ networks:
   searxng:
 
 volumes:
+  huggingface_cache:
   ollama:
   caddy-data:
   caddy-config:

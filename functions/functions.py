@@ -120,6 +120,8 @@ def blacklist_filter(results: List[Dict], shuffle_results: bool = True) -> List[
 def parse_text(sites: List[dict]):
     co = ChromiumOptions()
     co.set_user_data_path('profile')
+    co.set_argument('--no-sandbox')
+
     page = ChromiumPage(co)
 
     new_sites = []
