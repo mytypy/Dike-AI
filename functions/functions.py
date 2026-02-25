@@ -1,3 +1,5 @@
+import os
+import shutil
 import logging
 import re
 import trafilatura
@@ -119,10 +121,31 @@ def blacklist_filter(results: List[Dict], shuffle_results: bool = True) -> List[
 
 def parse_text(sites: List[dict]):
     co = ChromiumOptions()
-    co.set_user_data_path('profile')
-    co.set_argument('--no-sandbox')
+    profile_path = '/tmp/drission_profile'
+    
+    if os.path.exists(profile_path):
+        shutil.rmtree(profile_path, ignore_errors=True)
 
-    page = ChromiumPage(co)
+    co = ChromiumOptions()
+    
+    co.set_browser_path('/usr/bin/chromium')
+    co.set_user_data_path(profile_path)
+    
+    co.set_local_port(9222)
+    
+    co.headless(True)
+    
+    co.set_argument('--no-sandbox')
+    co.set_argument('--disable-dev-shm-usage')
+    co.set_argument('--disable-gpu')
+    co.set_argument('--disable-software-rasterizer')
+
+    try:
+        page = ChromiumPage(co)
+    except Exception as er:
+        logging.error(f'Упал DrissionPage {er}')
+        
+        return []
 
     new_sites = []
     
@@ -178,7 +201,7 @@ async def route_research(state: State):
 
 async def route_news(state: State):
     downloaded_news = state.news
-    max_retries = 5
+    max_retries = 3
     
     if state.counter > max_retries:
         raise RuntimeError('Не удалось скачать ни одну страницу после 5 попыток. Обратитесь к @zxcmeee')

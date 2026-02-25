@@ -55,8 +55,9 @@ if __name__ == '__main__':
     start_query = '''
 Путин умер?
 '''
+    final_state = asyncio.run(graph.ainvoke({'start_query': start_query}))
     try:
-        final_state = asyncio.run(graph.ainvoke({'start_query': start_query}))
+        ...
     except Exception as er:
         logging.info(er)
     else:

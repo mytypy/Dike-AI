@@ -4,6 +4,7 @@ import time
 import functools
 
 from models.models import State
+from agent.agent import Agent
 
 
 def error_invoke_handler(func):
@@ -22,7 +23,7 @@ def error_invoke_handler(func):
     return wrapper
 
 
-async def ai_retryies(max_retries: int, agent, error_msg: str, final_err: str, data_for_agent):
+async def ai_retryies(max_retries: int, agent: Agent, error_msg: str, final_err: str, data_for_agent: dict):
     error = None
     try:
         result = await agent.invoke(data_for_agent)

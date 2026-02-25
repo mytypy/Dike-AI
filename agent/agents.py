@@ -30,7 +30,6 @@ async def finaly_expert(state: State):
     context = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n' + context
     
     logging.info(f'{agent} начал свою работу')
-            
     result: ResponseQuestionOutput = await ai_retryies(
             max_retries=5,
             agent=agent,
@@ -60,7 +59,7 @@ async def parse_news(state: State):
         logging.info(f'Подготовка задачи для статьи: {i["title"]}')
         tasks.append(make_chunks_and_go_model(agent=agent, text=text))
     
-    results = await  asyncio.gather(*tasks, return_exceptions=True)
+    results = await asyncio.gather(*tasks, return_exceptions=True)
     
     for i, result in enumerate(results):
         if isinstance(result, Exception):
@@ -87,12 +86,11 @@ async def news_selection(state: State):
     """
     News expert - это агент, который отбирает новости под вопрос пользователя
     """
-    agent = Agent(agent_name='News expert', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
+    agent = Agent(agent_name='News Selection', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
                   pydantic_object=ResultsOutput
                   )
     
-    input_data = f"""
-Вопрос пользователя: {state.query}
+    input_data = f"""Вопрос пользователя: {state.query}
 
 Snippets List:
 {await asyncio.to_thread(format_snippets, state.search_data)}

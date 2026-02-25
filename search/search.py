@@ -21,11 +21,13 @@ async def search(state: State):
             "Accept-Language": "en-US,en;q=0.9",
     }
 
-    wrapper = SearxSearchWrapper(searx_host='http://localhost:8080', headers=headers, k=15)
+    wrapper = SearxSearchWrapper(searx_host='http://searxng:8080', headers=headers, k=15)
     # sites = concat_sites_names(trusted_sites=trusted_sites)
     
     query = state.query.response
     results = await asyncio.to_thread(wrapper.results, query=query, categories='general', num_results=15)
+    logging.info(results)
+
     response_len = len(results)
     
     if response_len == 0:
@@ -35,5 +37,8 @@ async def search(state: State):
     else:
         logging.info('Получен ответ от мета-поисковика')
         results = blacklist_filter(results)
+        
+        if len(results) == 0:
+            return {'search_data': [], 'counter': state.counter + 1}
         
         return {'search_data': results, 'counter': 0}

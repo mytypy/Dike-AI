@@ -1,4 +1,4 @@
-from langchain_ollama.llms import OllamaLLM
+# from langchain_ollama.llms import OllamaLLM
 from langchain_openai import ChatOpenAI
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
@@ -13,7 +13,7 @@ class Agent:
         self.is_debug = debug
         
         
-        self.llm = ChatOpenAI(model=model_name, temperature=0, base_url='http://127.0.0.1:11434/v1', api_key='asda', 
+        self.llm = ChatOpenAI(model=model_name, temperature=0, base_url='http://ollama:11434/v1', api_key='asda', 
                               model_kwargs={
         "response_format": {"type": "json_object"}
     })
@@ -35,9 +35,9 @@ class Agent:
 
         self.chain = self.prompt_template | self.llm | self.parser
 
-    async def invoke(self, query):
+    async def invoke(self, query: dict):
         return await self.chain.ainvoke(query)
-    
+        
     def __str__(self):
         return f'<Agent {self.agent_name}>'
     
