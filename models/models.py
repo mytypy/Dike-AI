@@ -41,8 +41,9 @@ class ExpertOpinion(BaseModel):
 
 
 class State(BaseModel):
-    counter: int = 0
     start_query: str
+    user_id: int
+    counter: int = 0
     query: Optional[ResponseQuestionOutput] = None
     search_data: List[dict] = Field(..., default_factory=list)
     validated_titles: Optional[ResultsOutput] = None

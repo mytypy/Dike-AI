@@ -1,10 +1,22 @@
 services:
   
+  dike-ai-bot:
+    container_name: DikeAI_bot
+    ports:
+      - "8001:8001"
+    build:
+      context: 'bot/'
+      dockerfile: Dockerfile
+    networks:
+      - dike_network
+
   dike-ai:
     container_name: DikeAI
+    ports:
+      - "8000:8000"
     build:
       context: .
-      dockerfile: Dockerfile    
+      dockerfile: Dockerfile 
     networks:
       - dike_network
   
@@ -112,8 +124,6 @@ services:
         max-size: "1m"
         max-file: "1"
 
-# networks:
-#   searxng:
 networks:
   dike_network:
 

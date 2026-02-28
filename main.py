@@ -1,5 +1,8 @@
 import logging
 import asyncio
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from models.validation import SendData
 
 from langgraph.graph import StateGraph, END
 from models.models import State, ExpertOpinion
@@ -43,6 +46,26 @@ builder.add_conditional_edges(
 
 
 graph = builder.compile()
+app = FastAPI()
+
+
+@app.post('/send/')
+async def run_agents(data: SendData):
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    
+    try:
+        final_state = await graph.ainvoke({'start_query': data.question, 'user_id': data.user_id})
+    except Exception as er:
+        logging.info(er)
+        
+        return JSONResponse({'error': 'Неудалось обработать ваш запрос. Обратитесь к @zxcmeee', 'dev': f'{er}'}, status_code=500)
+    else:
+        indexing_facts = final_state['indexing_facts']
+        expert: ExpertOpinion = final_state['expert_opinion']
+        
+        return JSONResponse({'facts': indexing_facts, 'expert': expert.response, 'fact_ids': expert.facts_ids}, status_code=200)
+
+
 # graph_png = graph.get_graph(xray=True)
 # png_bytes = graph_png.draw_mermaid_png()
 
@@ -50,21 +73,21 @@ graph = builder.compile()
 #     f.write(png_bytes)
 
 
-if __name__ == '__main__':
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    start_query = '''
-Путин умер?
-'''
-    final_state = asyncio.run(graph.ainvoke({'start_query': start_query}))
-    try:
-        ...
-    except Exception as er:
-        logging.info(er)
-    else:
-        indexing_facts = final_state['indexing_facts']
-        expert: ExpertOpinion = final_state['expert_opinion']
+# if __name__ == '__main__':
+#     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+#     start_query = '''
+# Путин умер?
+# '''
+#     final_state = asyncio.run(graph.ainvoke({'start_query': start_query}))
+#     try:
+#         ...
+#     except Exception as er:
+#         logging.info(er)
+#     else:
+#         indexing_facts = final_state['indexing_facts']
+#         expert: ExpertOpinion = final_state['expert_opinion']
         
-        for fact_id in expert.facts_ids:
-            print(indexing_facts[fact_id - 1], end='\n\n')
+#         for fact_id in expert.facts_ids:
+#             print(indexing_facts[fact_id - 1], end='\n\n')
             
-        print(f'Мнение эксперта: {final_state['expert_opinion'].response}')
+#         print(f'Мнение эксперта: {final_state['expert_opinion'].response}')
