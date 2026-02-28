@@ -1,9 +1,12 @@
 import re
+from models.settings import AppSettings
+
 
 MODEL_FOR_COLLECTING_DATA_FROM_SITES = 'mistral-nemo'
 MODEL_FOR_EXPERTING = 'qwen2.5:14b-instruct-q4_k_m'
 MODEL_FOR_PROMPT_ENGINEERING = MODEL_FOR_EXPERTING
 MODEL_FOR_NEWS_SELECTION = MODEL_FOR_EXPERTING
+SETTINGS = AppSettings()
 
 
 BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx"}
