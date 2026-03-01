@@ -24,7 +24,9 @@ from agent.error import ai_retryies
 async def finaly_expert(state: State):    
     agent = Agent(agent_name='Expert', model_name=MODEL_FOR_EXPERTING,
                   system_prompt=SYSTEM_PROMPT_FOR_EXPERT,
-                  pydantic_object=ExpertOpinion)
+                  pydantic_object=ExpertOpinion,
+                  temperature=0.6,
+                  top_p=0.9)
     
     context, facts = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor)
     context = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n' + context
@@ -49,11 +51,13 @@ async def parse_news(state: State):
 
     
     agent = Agent(agent_name='Parser', model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
-                  pydantic_object=ContentAnalysis)
+                  pydantic_object=ContentAnalysis,
+                  temperature=0.3)
     
     logging.info(f'{agent} начал свою работу')
     
     tasks = []
+        
     for i in state.news:
         text = i['text']
         logging.info(f'Подготовка задачи для статьи: {i["title"]}')
@@ -87,7 +91,9 @@ async def news_selection(state: State):
     News expert - это агент, который отбирает новости под вопрос пользователя
     """
     agent = Agent(agent_name='News Selection', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
-                  pydantic_object=ResultsOutput
+                  pydantic_object=ResultsOutput,
+                  temperature=0.5,
+                  top_p=0.9
                   )
     
     input_data = f"""Вопрос пользователя: {state.query}
@@ -118,7 +124,9 @@ async def genertae_valid_question(state: State):
         query = state.start_query
         
     agent = Agent(agent_name='Prompt engineer', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
-                  pydantic_object=ResponseQuestionOutput
+                  pydantic_object=ResponseQuestionOutput,
+                  temperature=0.9,
+                  top_p=0.9
                   )
 
     logging.info(f'{agent} получил на вход: {query}')

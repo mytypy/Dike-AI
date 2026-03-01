@@ -1,3 +1,4 @@
+import asyncio
 import os
 import shutil
 import logging
@@ -12,7 +13,8 @@ from constants.constants import (
         BLOCKED_EXTENSIONS,
         CLEAN_WRAP_RE,
         BLACKLIST_SUFFIXES,
-        MODEL_FOR_COLLECTING_DATA_FROM_SITES
+        MODEL_FOR_COLLECTING_DATA_FROM_SITES,
+        SEMAPHORE
         )
 from constants.prompts import SYSTEM_PROMPT_FOR_SUMMARY
 from DrissionPage import ChromiumPage, ChromiumOptions
@@ -224,83 +226,84 @@ def normalize_data_combined(summary: List[str], tones: List[str]) -> str:
     
     
 async def make_chunks_and_go_model(agent: Agent, text: str):
-    text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=6000,
-        chunk_overlap=500,  
-        separators=["\n\n", "\n", ". ", " ", ""]
-    )
-    
-    claims = []
-    summary_list = []
-    tones = []
-    MAX_RETRIES = 5
-    
-    texts = text_splitter.split_text(text)
-    
-    if len(texts) == 1:
-        logging.info('Статья пошла на анализ без чанков')
-        result: ContentAnalysis = await ai_retryies(
-            max_retries=MAX_RETRIES, 
-            agent=agent, 
-            error_msg=f'Ошибка у {agent}',
-            final_err=f'Не удалось получить ответ от {agent}. Обратитесь к @zxcmeee',
-            data_for_agent={'input_data': text}
+    async with SEMAPHORE:
+        text_splitter = RecursiveCharacterTextSplitter(
+            chunk_size=5000,
+            chunk_overlap=600,  
+            separators=["\n\n", "\n", ". ", " ", ""]
         )
-        return result
-    
-    for index, chunk in enumerate(texts):
-        logging.info(f'<make_chunks_and_go_model> итерация с чанком №{index}...')    
-        try:
-            result = await ai_retryies(
+        
+        claims = []
+        summary_list = []
+        tones = []
+        MAX_RETRIES = 5
+        
+        texts = text_splitter.split_text(text)
+        
+        if len(texts) == 1:
+            logging.info('Статья пошла на анализ без чанков')
+            result: ContentAnalysis = await ai_retryies(
                 max_retries=MAX_RETRIES, 
                 agent=agent, 
-                error_msg=f'Получили ошибку на чанке: №{index}. Пробуем еще раз...',
-                final_err=f'Не удалось распарсить чанк №{index} после {MAX_RETRIES} попыток. Пропускаем.',
-                data_for_agent={'input_data': chunk}
+                error_msg=f'Ошибка у {agent}',
+                final_err=f'Не удалось получить ответ от {agent}. Обратитесь к @zxcmeee',
+                data_for_agent={'input_data': text}
             )
-        except Exception as e:
-            logging.warning(f'Чанк №{index} пропущен из-за ошибки: {e}')
-        else:
-            summary_list.append(result.summary)
-            tones.append(result.tone)
-            claims.extend(result.key_claims)
-    
-    if len(summary_list) == 0:
-        raise RuntimeError('Не удалось распарсить факты ни из одного чанка. Обратитесь к @zxcmeee')
-    
-    normalized_text = normalize_data_combined(summary_list, tones)
-    
-    mid_agent = Agent(
-        agent_name='Middleware summary',
-        model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, 
-        system_prompt=SYSTEM_PROMPT_FOR_SUMMARY, 
-        pydantic_object=FinalSummary
-    )
-    
-    logging.info('Суммаризуем все данные summary | tones')
-    
-    try:
-        mid_result = await ai_retryies(
-            max_retries=MAX_RETRIES, 
-            agent=mid_agent, 
-            error_msg='Получили ошибку у Middleware summary.',
-            final_err=f'Не удалось получить ответ после {MAX_RETRIES} от {mid_agent}. Обратитесь к @zxcmeee',
-            data_for_agent={'input_data': normalized_text}
+            return result
+        
+        for index, chunk in enumerate(texts):
+            logging.info(f'<make_chunks_and_go_model> итерация с чанком №{index}...')    
+            try:
+                result = await ai_retryies(
+                    max_retries=MAX_RETRIES, 
+                    agent=agent, 
+                    error_msg=f'Получили ошибку на чанке: №{index}. Пробуем еще раз...',
+                    final_err=f'Не удалось распарсить чанк №{index} после {MAX_RETRIES} попыток. Пропускаем.',
+                    data_for_agent={'input_data': chunk}
+                )
+            except Exception as e:
+                logging.warning(f'Чанк №{index} пропущен из-за ошибки: {e}')
+            else:
+                summary_list.append(result.summary)
+                tones.append(result.tone)
+                claims.extend(result.key_claims)
+        
+        if len(summary_list) == 0:
+            raise RuntimeError('Не удалось распарсить факты ни из одного чанка. Обратитесь к @zxcmeee')
+        
+        normalized_text = normalize_data_combined(summary_list, tones)
+        
+        mid_agent = Agent(
+            agent_name='Middleware summary',
+            model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, 
+            system_prompt=SYSTEM_PROMPT_FOR_SUMMARY, 
+            pydantic_object=FinalSummary
         )
-        final_summary = mid_result.summary
-        final_tone = mid_result.tone
         
-    except Exception as e:
-        logging.error(f'Middleware agent упал: {e}')
+        logging.info('Суммаризуем все данные summary | tones')
         
-        final_summary = summary_list[0] 
-        final_tone = tones[0]
-    
-    return ContentAnalysis(
-        summary=final_summary,
-        key_claims=claims,
-        tone=final_tone
-    )
+        try:
+            mid_result = await ai_retryies(
+                max_retries=MAX_RETRIES, 
+                agent=mid_agent, 
+                error_msg='Получили ошибку у Middleware summary.',
+                final_err=f'Не удалось получить ответ после {MAX_RETRIES} от {mid_agent}. Обратитесь к @zxcmeee',
+                data_for_agent={'input_data': normalized_text}
+            )
+            final_summary = mid_result.summary
+            final_tone = mid_result.tone
+            
+        except Exception as e:
+            logging.error(f'Middleware agent упал: {e}')
+            
+            final_summary = summary_list[0] 
+            final_tone = tones[0]
+        
+        return ContentAnalysis(
+            summary=final_summary,
+            key_claims=claims,
+            tone=final_tone
+        )
 
 
 def union_context_for_expert(from_exctractor: List[ContentAnalysis]) -> tuple[str, list]:
