@@ -20,19 +20,19 @@ class ResponseQuestionOutput(BaseModel):
 class Claim(BaseModel):
     statement: str = Field(..., description="Четкое утверждение, сформулированное в одном предложении. Например: 'Инфляция выросла на 5%'.")
     quote: str = Field(..., description="Точная цитата из текста, подтверждающая это утверждение.")
-    claim_type: Literal["STATISTIC", "QUOTE", "FACT", "OPINION", "PREDICTION"] = Field(..., description="Тип утверждения.")
-    confidence: int = Field(..., description="Насколько уверенно автор заявляет это (0-100).", ge=0, le=100)
+    claim_type: Literal["STATISTIC", "QUOTE", "FACT", "OPINION", "PREDICTION"] = Field(default="FACT", description="Тип утверждения.")
+    confidence: int = Field(description="Насколько уверенно автор заявляет это (0-100).", default=80, ge=0, le=100)
 
 
 class ContentAnalysis(BaseModel):
     summary: str = Field(..., description="Единое связное краткое содержание всей статьи.")
     key_claims: List[Claim] = Field(..., description="Список ключевых тезисов, фактов и заявлений, требующих внимания.")
-    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC"] = Field(..., description="Общий тон статьи.")
+    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC", "SATIRICAL", "PROMOTIONAL"] = Field(..., description="Общий тон статьи.")
 
 
 class FinalSummary(BaseModel):
     summary: str = Field(..., description="Единое связное краткое содержание всей статьи.")
-    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC"] = Field(..., description="Общий тон статьи.")
+    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC", "SATIRICAL", "PROMOTIONAL"] = Field(..., description="Общий тон статьи.")
 
 
 class ExpertOpinion(BaseModel):

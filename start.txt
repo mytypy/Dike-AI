@@ -1,0 +1,15 @@
+Как запустить этот проект?
+
+1. Заполнить все .env файлы
+2. Запустить сервер на runpod с H100 SXM на 80GB
+3. Указать vllm/vllm-openai:v0.14.1
+4. Команда запуска --model Qwen/Qwen3-30B-A3B-Instruct-2507 --dtype bfloat16 --reasoning-parser qwen3 --gpu-memory-utilization 0.85 --max-model-len 64000 --max-num-seqs 64 --api-key ВАШ_АПИ_КЛЮЧ
+5. Container disk 20GB; Volume disk 100GB
+6. Volume mount path - /workspace
+
+И env окружение:
+HF_HOME=/workspace/.cache/huggingface
+HF_TOKEN=ваш HF_TOKEN
+LD_LIBRARY_PATH=/usr/local/nvidia/lib64:/usr/local/cuda/lib64
+PUBLIC_KEY=публичный ssh ключ
+JUPYTER_PASSWORD=любой пароль

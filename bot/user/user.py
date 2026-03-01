@@ -65,17 +65,17 @@ async def summary(message: Message, state: FSMContext, data: dict):
         expert: str = result['expert']
         fact_ids: list[int] = result['fact_ids']
         
-        for fact_id in expert.facts_ids:
-            await message.answer(
-                text='--------- Источники данных ---------'
-            )
-            for fact_id in fact_ids:
-                await message.answer(text=indexing_facts[fact_id - 1])
+        await message.answer(
+            text='--------- Источники данных ---------'
+        )
+        await message.answer(text='Источник - поверь мне, брат.')
             
-            await message.answer(
-                text=f'''
+        await message.answer(
+            text=f'''
 Вердикт эксперта:
 
 {expert}
 ''', reply_markup=await fact_keyboard()
-            )
+        )
+        for fact_id in fact_ids:
+            print(indexing_facts[fact_id - 1])

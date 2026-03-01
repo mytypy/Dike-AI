@@ -52,16 +52,16 @@ async def parse_news(state: State):
     
     agent = Agent(agent_name='Parser', model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
                   pydantic_object=ContentAnalysis,
-                  temperature=0.3)
+                  temperature=0.4)
     
     logging.info(f'{agent} начал свою работу')
     
     tasks = []
-        
+    print(state.news)
     for i in state.news:
         text = i['text']
         logging.info(f'Подготовка задачи для статьи: {i["title"]}')
-        tasks.append(make_chunks_and_go_model(agent=agent, text=text))
+        tasks.append(make_chunks_and_go_model(agent=agent, text=text, title=i['title'], link=i['link']))
     
     results = await asyncio.gather(*tasks, return_exceptions=True)
     
@@ -92,8 +92,7 @@ async def news_selection(state: State):
     """
     agent = Agent(agent_name='News Selection', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
                   pydantic_object=ResultsOutput,
-                  temperature=0.5,
-                  top_p=0.9
+                  temperature=0.4
                   )
     
     input_data = f"""Вопрос пользователя: {state.query}
