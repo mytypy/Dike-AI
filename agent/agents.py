@@ -7,16 +7,24 @@ from constants.constants import (
     MODEL_FOR_PROMPT_ENGINEERING,
     MODEL_FOR_NEWS_SELECTION,
     MODEL_FOR_COLLECTING_DATA_FROM_SITES,
-    MODEL_FOR_EXPERTING
+    MODEL_FOR_EXPERTING,
+    FULL_URL
     )
-
 from constants.prompts import (
     SYSTEM_PROMPT_FOR_NEWS_SELECTION,
     SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
     SYSTEM_PROMPT_EXCTRACTOR, 
     SYSTEM_PROMPT_FOR_EXPERT
 )
-from functions.functions import format_snippets, format_snippets, get_news, parse_text, make_chunks_and_go_model, union_context_for_expert
+from functions.functions import(
+    format_snippets,
+    format_snippets,
+    get_news,
+    parse_text,
+    make_chunks_and_go_model,
+    union_context_for_expert,
+    send_action_to_user
+)
 from agent.agent import Agent
 from agent.error import ai_retryies
 
@@ -25,13 +33,15 @@ async def finaly_expert(state: State):
     agent = Agent(agent_name='Expert', model_name=MODEL_FOR_EXPERTING,
                   system_prompt=SYSTEM_PROMPT_FOR_EXPERT,
                   pydantic_object=ExpertOpinion,
-                  temperature=0.6,
+                  url=FULL_URL,
                   top_p=0.9)
     
-    context, facts = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor)
+    context, facts = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor, news=state.news)
     context = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n' + context
     
     logging.info(f'{agent} начал свою работу')
+    await send_action_to_user(message=f'Подвожу итоги.', user_id=state.user_id)
+
     result: ResponseQuestionOutput = await ai_retryies(
             max_retries=5,
             agent=agent,
@@ -49,15 +59,16 @@ async def parse_news(state: State):
     """
     from_exctraction = []
 
-    
     agent = Agent(agent_name='Parser', model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
                   pydantic_object=ContentAnalysis,
+                  url=FULL_URL,
                   temperature=0.4)
     
     logging.info(f'{agent} начал свою работу')
     
     tasks = []
-    print(state.news)
+    await send_action_to_user(message=f'Начинаю собирать факты из сайтов.', user_id=state.user_id)
+    
     for i in state.news:
         text = i['text']
         logging.info(f'Подготовка задачи для статьи: {i["title"]}')
@@ -81,6 +92,8 @@ async def site_parser(state: State):
     news = await asyncio.to_thread(parse_text, news_for_sorting)
     
     if len(news) == 0:
+        await send_action_to_user(message=f'Неудалось спарсить текст с сайтов. Пробую еще раз', user_id=state.user_id)
+
         return {'news': news, 'counter': state.counter + 1}
     
     return {'news': news, 'counter': 0}
@@ -88,11 +101,12 @@ async def site_parser(state: State):
 
 async def news_selection(state: State):
     """
-    News expert - это агент, который отбирает новости под вопрос пользователя
+    News Selection - это агент, который отбирает новости под вопрос пользователя
     """
     agent = Agent(agent_name='News Selection', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
                   pydantic_object=ResultsOutput,
-                  temperature=0.4
+                  url=FULL_URL,
+                  temperature=0.8
                   )
     
     input_data = f"""Вопрос пользователя: {state.query}
@@ -109,6 +123,7 @@ Snippets List:
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
     logging.info(f'{agent} отработал: осталось {len(result.results)} новостей из {len(state.search_data)}')
+    await send_action_to_user(message=f'{agent} отбираем новости, которые подходят под ваш вопрос.', user_id=state.user_id)
     
     return {'validated_titles': result}
 
@@ -121,20 +136,22 @@ async def genertae_valid_question(state: State):
         query = state.query
     else:
         query = state.start_query
-        
+    
     agent = Agent(agent_name='Prompt engineer', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
                   pydantic_object=ResponseQuestionOutput,
-                  temperature=0.9,
+                  url=FULL_URL,
+                  temperature=0.7,
                   top_p=0.9
                   )
 
-    logging.info(f'{agent} получил на вход: {query}')
-
+    logging.info(f'{agent} получил на вход: {query}.')
+    await send_action_to_user(message=f'{agent} получил на вход вопрос.', user_id=state.user_id)
+    
     result: ResponseQuestionOutput = await ai_retryies(max_retries=5, agent=agent, error_msg=f'Получили ошибку у {agent}',
                                                  final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
                                                  data_for_agent={"input_data": query})
     
     result.response = result.response.capitalize()
-    logging.info(f'Получили ответ от {agent}: {result}')
+    await send_action_to_user(message=f'Получили ответ от {agent}.', user_id=state.user_id)
     
     return {'query': result}

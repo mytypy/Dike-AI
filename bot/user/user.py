@@ -12,10 +12,26 @@ router = Router(name=__name__)
 class QuestionState(StatesGroup):
     question = State()
     
+
+async def check_or_set_wait(message: Message, state: FSMContext):
+    """Проверяет, есть ли текущее состояние. Если состояние есть, то пользователь уведомляется об это, а иначе мы ставим состояние"""
+    current_state = await state.get_state()
+        
+    if current_state == QuestionState.question.state:
+        await message.answer(
+            text='Подождите, я выполняю ваш прежний запрос...⌛'
+        )
+        return 'Sended'
+        
+    await state.set_state(QuestionState.question)
+    
     
 @router.message(F.text == 'Проверить факт/новость')
 async def fact_checker(message: Message, state: FSMContext):
-    await state.set_state(QuestionState.question)
+    type_wat = await check_or_set_wait(message=message, state=state)
+    
+    if type_wat == 'Sended':
+        return
     
     await message.answer(
         text='Отправь мне новость или факт для проверки.',
@@ -68,7 +84,9 @@ async def summary(message: Message, state: FSMContext, data: dict):
         await message.answer(
             text='--------- Источники данных ---------'
         )
-        await message.answer(text='Источник - поверь мне, брат.')
+        for fact_id in fact_ids:
+            await message.answer(text=indexing_facts[fact_id - 1])
+        # await message.answer(text='Источник - поверь мне, брат.')
             
         await message.answer(
             text=f'''
@@ -77,5 +95,3 @@ async def summary(message: Message, state: FSMContext, data: dict):
 {expert}
 ''', reply_markup=await fact_keyboard()
         )
-        for fact_id in fact_ids:
-            print(indexing_facts[fact_id - 1])

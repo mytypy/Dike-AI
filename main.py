@@ -58,7 +58,7 @@ async def run_agents(data: SendData):
     except Exception as er:
         logging.info(er)
         
-        return JSONResponse({'error': 'Неудалось обработать ваш запрос. Обратитесь к @zxcmeee', 'dev': f'{er}'}, status_code=500)
+        return JSONResponse({'error': f'{er}', 'dev': f'{er}'}, status_code=500)
     else:
         indexing_facts = final_state['indexing_facts']
         expert: ExpertOpinion = final_state['expert_opinion']

@@ -1,4 +1,4 @@
-import asyncio
+from aiohttp import ClientSession
 import os
 import shutil
 import logging
@@ -7,14 +7,16 @@ import trafilatura
 from urllib.parse import urlparse
 from random import shuffle
 from typing import List, Dict
-from models.models import State, Choicer, ContentAnalysis, FinalSummary, Claim
+from models.models import State, Choicer, ContentAnalysis, FinalSummary
 from constants.constants import (
         BLACKLIST,
         BLOCKED_EXTENSIONS,
         CLEAN_WRAP_RE,
         BLACKLIST_SUFFIXES,
         MODEL_FOR_COLLECTING_DATA_FROM_SITES,
-        SEMAPHORE
+        SEMAPHORE,
+        SETTINGS,
+        FULL_URL
         )
 from constants.prompts import SYSTEM_PROMPT_FOR_SUMMARY
 from DrissionPage import ChromiumPage, ChromiumOptions
@@ -212,7 +214,7 @@ async def route_news(state: State):
         return 'ok'
     
     else:
-        logging.error("Не удалось скачать ни одной страницы. Пробуем перефразировать запрос.")        
+        logging.error("Не удалось скачать ни одной страницы. Пробую перефразировать запрос.")        
         return 'retry'
     
     
@@ -279,7 +281,8 @@ async def make_chunks_and_go_model(agent: Agent, text: str, title: str, link: st
             agent_name='Middleware summary',
             model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, 
             system_prompt=SYSTEM_PROMPT_FOR_SUMMARY, 
-            pydantic_object=FinalSummary
+            pydantic_object=FinalSummary,
+            url=FULL_URL
         )
         
         logging.info(f'Суммаризуем все данные summary | tones.Статья |{link}|.')
@@ -308,7 +311,7 @@ async def make_chunks_and_go_model(agent: Agent, text: str, title: str, link: st
         )
 
 
-def union_context_for_expert(from_exctractor: List[ContentAnalysis]) -> tuple[str, list]:
+def union_context_for_expert(from_exctractor: List[ContentAnalysis], news: list) -> tuple[str, list]:
     full_context = """"""
     facts = []
     
@@ -322,17 +325,38 @@ def union_context_for_expert(from_exctractor: List[ContentAnalysis]) -> tuple[st
             )
             claims_list.append(claim_str)
         
+        alter_join_claims = "".join(claims_list[:10])
         claims_text = "".join(claims_list)
         
         source_block = (
             f"### ИСТОЧНИК №{index}\n"
             f"**SUMMARY.Краткая выжимка:** {ca_object.summary}\n"
             f"**TONE.Тон:** {ca_object.tone}\n"
-            f"**KEY_CLAIMS.Ключевые факты и утверждения:**\n"
+            "**KEY_CLAIMS.Ключевые факты и утверждения:**\n"
             f"{claims_text}\n"
             f"{'-'*40}\n\n"
         )
-        facts.append(source_block)
+        for_user = (
+            f"###ИСТОЧНИК №{index}\n"
+            "ССЫЛКА НА ИСТОЧНИК:\n"
+            f"{news[index - 1]['link']}\n\n"
+            f"Краткая выжимка:{ca_object.summary}\n"
+            "Ключевые факты и утверждения:\n"
+            f"{alter_join_claims}"
+        )
+        facts.append(for_user)
         full_context += source_block
     
     return ("###ФАКТЫ:\n" + full_context, facts)
+
+
+async def send_action_to_user(message: str, user_id: int):
+    data = {
+        'message': message,
+        'user_id': user_id
+    }
+    bot_url = SETTINGS.BOT_URL
+    
+    async with ClientSession() as session:
+        async with session.post(url=f'{bot_url}/send_action/', json=data) as _:
+            ...

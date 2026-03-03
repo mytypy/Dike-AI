@@ -5,5 +5,6 @@ class AppSettings(BaseSettings):
     LLM_URL: str
     HF_TOKEN: str
     API_TOKEN: str
+    BOT_URL: str
     
     model_config = SettingsConfigDict(env_file='.env', env_prefix='APP_', extra='ignore')

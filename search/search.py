@@ -8,12 +8,12 @@ import logging
 import asyncio
 
 from langchain_community.utilities import SearxSearchWrapper
-from functions.functions import concat_sites_names, blacklist_filter
+from functions.functions import blacklist_filter, send_action_to_user
 from models.models import State
 
 
 async def search(state: State):    
-    trusted_sites = []
+    # trusted_sites = []
         
     headers = {
             "User-Agent": "Mozilla/5.0 (X11; Linux x86_64)",
@@ -36,6 +36,8 @@ async def search(state: State):
         return {'search_data': [], 'counter': state.counter + 1}
     else:
         logging.info('Получен ответ от мета-поисковика')
+        await send_action_to_user(message=f'Получен ответ от мета-поисковика', user_id=state.user_id)
+
         results = blacklist_filter(results)
         
         if len(results) == 0:
