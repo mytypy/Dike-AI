@@ -13,7 +13,7 @@ vllm/vllm-openai:v0.14.1
 
 | Тип диска       | Размер |
 |-----------------|--------|
-| Container Disk  | 40GB   |
+| Container Disk  | 20GB   |
 | Volume Disk     | 150GB  |
 
 - Volume mount path: /workspace
@@ -22,25 +22,13 @@ vllm/vllm-openai:v0.14.1
 
 ## 3. Команда запуска в Start Commands
 ```bash
---model Qwen/Qwen2.5-14B-Instruct-AWQ \
---port 8001 \
---quantization awq \
---gpu-memory-utilization 0.20 \
---max-model-len 4000 \
---max-num-seqs 64 \
---api-key ВАШ_АПИ_КЛЮЧ
-
-```
-
-## 3. Команда запуска в Container
-```bash
 vllm serve Qwen/Qwen3-30B-A3B-Instruct-2507 \
---port 8002 \
+--port 8000 \
 --dtype bfloat16 \
 --reasoning-parser qwen3 \
---gpu-memory-utilization 0.78 \
+--gpu-memory-utilization 0.98 \
 --max-model-len 32768 \
---max-num-seqs 16 \
+--max-num-seqs 64 \
 --api-key ВАШ_АПИ_КЛЮЧ
 ```
 ---
