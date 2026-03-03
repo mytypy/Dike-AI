@@ -75,6 +75,7 @@ async def summary(message: Message, state: FSMContext, data: dict):
             reply_markup=await fact_keyboard()
         )
         print(result['dev'])
+        await message.answer(text=f'Думал над ответом: {result['time_response']} секунд')
         return
     else:
         indexing_facts: list[str] = result['facts']
@@ -84,9 +85,9 @@ async def summary(message: Message, state: FSMContext, data: dict):
         await message.answer(
             text='--------- Источники данных ---------'
         )
-        for fact_id in fact_ids:
-            await message.answer(text=indexing_facts[fact_id - 1])
-        # await message.answer(text='Источник - поверь мне, брат.')
+        # for fact_id in fact_ids:
+            # await message.answer(text=indexing_facts[fact_id - 1])
+        await message.answer(text='Источник - поверь мне, брат.')
             
         await message.answer(
             text=f'''
@@ -95,3 +96,4 @@ async def summary(message: Message, state: FSMContext, data: dict):
 {expert}
 ''', reply_markup=await fact_keyboard()
         )
+        await message.answer(text=f'Думал над ответом: {result['time_response']} секунд')

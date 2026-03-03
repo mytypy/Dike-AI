@@ -51,4 +51,6 @@ class State(BaseModel):
     from_parse_news: List[dict] = Field(..., default_factory=list)
     from_exctractor: List[ContentAnalysis] = Field(..., default_factory=list)
     indexing_facts: List[str] = Field(..., default_factory=list)
-    expert_opinion: ExpertOpinion = None
+    expert_opinion: ExpertOpinion = Field(
+    default_factory=lambda: ExpertOpinion(response="", facts_ids=[])
+)

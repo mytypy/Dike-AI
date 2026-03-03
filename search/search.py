@@ -21,11 +21,11 @@ async def search(state: State):
             "Accept-Language": "en-US,en;q=0.9",
     }
 
-    wrapper = SearxSearchWrapper(searx_host='http://searxng:8080', headers=headers, k=15)
+    wrapper = SearxSearchWrapper(searx_host='http://searxng:8080', headers=headers, k=10)
     # sites = concat_sites_names(trusted_sites=trusted_sites)
     
     query = state.query.response
-    results = await asyncio.to_thread(wrapper.results, query=query, categories='general', num_results=15)
+    results = await asyncio.to_thread(wrapper.results, query=query, categories='general', num_results=10)
     logging.info(results)
 
     response_len = len(results)

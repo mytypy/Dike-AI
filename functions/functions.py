@@ -241,8 +241,9 @@ async def make_chunks_and_go_model(agent: Agent, text: str, title: str, link: st
         MAX_RETRIES = 5
         
         texts = text_splitter.split_text(text)
+        lent_txt = len(texts)
         
-        if len(texts) == 1:
+        if lent_txt == 1:
             logging.info(f'Статья |{title}| пошла на анализ без чанков')
             result: ContentAnalysis = await ai_retryies(
                 max_retries=MAX_RETRIES, 
@@ -254,8 +255,8 @@ async def make_chunks_and_go_model(agent: Agent, text: str, title: str, link: st
             return result
         
         for index, chunk in enumerate(texts):
-            logging.info(f'<make_chunks_and_go_model> итерация с чанком №{index}...Статья |{link}|.')    
-            if index == 6:
+            logging.info(f'<make_chunks_and_go_model> итерация с чанком №{index} из {lent_txt}...Статья |{link}|.')    
+            if index == 5:
                 break
             try:
                 result = await ai_retryies(

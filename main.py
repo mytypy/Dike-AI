@@ -1,5 +1,5 @@
 import logging
-import asyncio
+import time
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from models.validation import SendData
@@ -52,18 +52,22 @@ app = FastAPI()
 @app.post('/send/')
 async def run_agents(data: SendData):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    
+    start = time.time()
     try:
         final_state = await graph.ainvoke({'start_query': data.question, 'user_id': data.user_id})
     except Exception as er:
+        end = time.time()
+        time_response = end - start
         logging.info(er)
         
-        return JSONResponse({'error': f'{er}', 'dev': f'{er}'}, status_code=500)
+        return JSONResponse({'error': f'{er}', 'dev': f'{er}', 'time_response': time_response}, status_code=500)
     else:
         indexing_facts = final_state['indexing_facts']
         expert: ExpertOpinion = final_state['expert_opinion']
+        end = time.time()
+        time_response = end - start
         
-        return JSONResponse({'facts': indexing_facts, 'expert': expert.response, 'fact_ids': expert.facts_ids}, status_code=200)
+        return JSONResponse({'facts': indexing_facts, 'expert': expert.response, 'fact_ids': expert.facts_ids, 'time_response': time_response}, status_code=200)
 
 
 # graph_png = graph.get_graph(xray=True)

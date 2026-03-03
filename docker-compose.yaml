@@ -19,54 +19,6 @@ services:
       dockerfile: Dockerfile 
     networks:
       - dike_network
-  
-  # ollama:
-  #   image: ollama/ollama:latest
-  #   container_name: ollama
-  #   ports:
-  #     - "11434:11434"
-  #   volumes:
-  #     - ollama:/root/.ollama
-  #   restart: unless-stopped
-  #   gpus: all
-  #   networks:
-  #     - dike_network
-
-
-  # llm-model:
-  #   image: vllm/vllm-openai:latest
-  #   container_name: llm-model
-  #   ports:
-  #     - "8008:8000"
-  #   volumes:
-  #     - /home/DikeAI/llm:/model
-  #     - huggingface_cache:/root/.cache/huggingface
-  #   deploy:
-  #     resources:
-  #       reservations:
-  #         devices:
-  #           - driver: nvidia
-  #             count: all
-  #             capabilities: [gpu]
-  #   ipc: host
-  #   environment:
-  #     - NVIDIA_VISIBLE_DEVICES=all
-  #     - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN}
-  #     # - PYTORCH_ALLOC_CONF=expandable_segments:True
-  #   command: >
-  #     --model Qwen/Qwen2.5-72B-Instruct-AWQ
-  #     --quantization awq
-  #     --dtype half
-  #     --gpu-memory-utilization 0.95
-  #     --max-model-len 32768
-  #     --max-num-seqs 256
-
-  #   healthcheck:
-  #     test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-  #     interval: 60s
-  #     timeout: 10s
-  #     retries: 10
-  #   restart: unless-stopped
 
   caddy:
     container_name: caddy
@@ -91,8 +43,6 @@ services:
     image: docker.io/valkey/valkey:8-alpine
     command: valkey-server --save 30 1 --loglevel warning
     restart: unless-stopped
-    # networks:
-    #   - searxng
     networks:
       - dike_network
     volumes:
@@ -107,8 +57,6 @@ services:
     container_name: searxng
     image: docker.io/searxng/searxng:latest
     restart: unless-stopped
-    # networks:
-    #   - searxng
     networks:
       - dike_network
     ports:
