@@ -1,3 +1,6 @@
+import textwrap
+import asyncio
+from typing import List
 from aiogram import Router, F
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
@@ -9,6 +12,15 @@ from requests.server import send_question
 router = Router(name=__name__)
 
 
+async def split_for_telegram(text: str, limit: int = 4096) -> List:
+    return textwrap.wrap(
+        text,
+        width=limit,
+        break_long_words=True,
+        replace_whitespace=False
+    )
+    
+    
 class QuestionState(StatesGroup):
     question = State()
     
@@ -85,9 +97,14 @@ async def summary(message: Message, state: FSMContext, data: dict):
         await message.answer(
             text='--------- Источники данных ---------'
         )
-        # for fact_id in fact_ids:
-            # await message.answer(text=indexing_facts[fact_id - 1])
-        await message.answer(text='Источник - поверь мне, брат.')
+        for fact_id in fact_ids:
+            chunked = await split_for_telegram(text=indexing_facts[fact_id - 1])
+            
+            for chunk in chunked:
+                await message.answer(text=chunk)
+                await asyncio.sleep(0.2)
+            else:
+                await message.answer(text='-'*40)
             
         await message.answer(
             text=f'''
