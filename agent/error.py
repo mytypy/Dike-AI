@@ -1,26 +1,7 @@
 import asyncio
 import logging
-import time
-import functools
 
-from models.models import State
 from agent.agent import Agent
-
-
-def error_invoke_handler(func):
-    
-    @functools.wraps(func)
-    def wrapper(state: State):
-        while True:
-            try:
-                result = func(state)
-            except Exception as er:
-                logging.error(f'<{func.__name__}> Ошибка {er}... Пробуем спросить модель еще раз')
-                time.sleep(1)
-            else:
-                return result
-
-    return wrapper
 
 
 async def ai_retryies(max_retries: int, agent: Agent, error_msg: str, final_err: str, data_for_agent: dict):
