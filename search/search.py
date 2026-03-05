@@ -7,6 +7,7 @@
 import logging
 import asyncio
 
+from real_headers import real_headers
 from langchain_community.utilities import SearxSearchWrapper
 from functions.functions import blacklist_filter, send_action_to_user
 from models.models import State
@@ -15,17 +16,23 @@ from models.models import State
 async def search(state: State):    
     # trusted_sites = []
         
-    headers = {
-            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64)",
-            "Accept": "application/json",
-            "Accept-Language": "en-US,en;q=0.9",
-    }
+    headers = real_headers()
 
-    wrapper = SearxSearchWrapper(searx_host='http://searxng:8080', headers=headers, k=10)
+
+    wrapper = SearxSearchWrapper(searx_host='http://searxng:8080', headers=headers, k=8)
+    tm_filt = state.query.time_range
+    search_kw = {
+        "query": query,
+        "categories": state.query.question_type,
+        "num_results": 8
+    }
     # sites = concat_sites_names(trusted_sites=trusted_sites)
     
     query = state.query.response
-    results = await asyncio.to_thread(wrapper.results, query=query, categories='general', num_results=10)
+    if tm_filt != "none":
+        search_kw["time_range"] = tm_filt
+        
+    results = await asyncio.to_thread(wrapper.results, **search_kw)
     logging.info(results)
 
     response_len = len(results)

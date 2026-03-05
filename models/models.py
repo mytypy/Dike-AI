@@ -15,6 +15,13 @@ class ResultsOutput(BaseModel):
 
 class ResponseQuestionOutput(BaseModel):
     response: str = Field(..., description='Сформулированный ответ')
+    time_range: Literal["day", "week", "month", "year", "none"] = Field(
+        description="Свежесть запроса. Срочные новости/слухи -> 'day' или 'week'. Исторические или научные факты -> 'none'."
+    )
+    
+    question_type: Literal["news", "general"] = Field(
+        description="Категория поиска. Если это текущие события, политика, происшествия, слухи -> 'news'. Если это наука, медицина, история, биография -> 'general'."
+    )
     
 
 class Claim(BaseModel):

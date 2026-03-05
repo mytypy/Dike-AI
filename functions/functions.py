@@ -1,3 +1,5 @@
+import uuid
+import random
 from aiohttp import ClientSession
 import os
 import shutil
@@ -124,25 +126,23 @@ def blacklist_filter(results: List[Dict], shuffle_results: bool = True) -> List[
 
 
 def parse_text(sites: List[dict]):
-    co = ChromiumOptions()
-    profile_path = '/tmp/drission_profile'
+    session_id = str(uuid.uuid4())[:8]
+    random_port = random.randint(10000, 20000)
+    
+    profile_path = f'/tmp/drission_profile_{session_id}'
     
     if os.path.exists(profile_path):
         shutil.rmtree(profile_path, ignore_errors=True)
 
     co = ChromiumOptions()
-    
     co.set_browser_path('/usr/bin/chromium')
     co.set_user_data_path(profile_path)
-    
-    co.set_local_port(9222)
+    co.set_local_port(random_port)
     
     co.headless(True)
-    
     co.set_argument('--no-sandbox')
     co.set_argument('--disable-dev-shm-usage')
     co.set_argument('--disable-gpu')
-    co.set_argument('--disable-software-rasterizer')
 
     try:
         page = ChromiumPage(co)
@@ -178,6 +178,8 @@ def parse_text(sites: List[dict]):
                 
     finally:
         page.quit()
+        if os.path.exists(profile_path):
+            shutil.rmtree(profile_path, ignore_errors=True)
     
     return new_sites
     
@@ -198,6 +200,7 @@ async def route_research(state: State):
     if state.counter > max_retries:
         raise RuntimeError('Неудалось сформировать данные о новости/факте после 5 поптыок. Обратитесь к @zxcmeee')
     elif len(data) == 0:
+        await send_action_to_user(message='Неудалось сформировать данные о новости/факте. Повторяю попытку...', user_id=state.user_id)
         return 'retry'
     else:
         return 'ok'
@@ -214,6 +217,7 @@ async def route_news(state: State):
         return 'ok'
     
     else:
+        await send_action_to_user(message='Не удалось скачать ни одной страницы. Пробую перефразировать запрос...', user_id=state.user_id)
         logging.error("Не удалось скачать ни одной страницы. Пробую перефразировать запрос.")        
         return 'retry'
     
@@ -283,7 +287,8 @@ async def make_chunks_and_go_model(agent: Agent, text: str, title: str, link: st
             model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, 
             system_prompt=SYSTEM_PROMPT_FOR_SUMMARY, 
             pydantic_object=FinalSummary,
-            url=FULL_URL
+            url=FULL_URL,
+            temperature=0.1
         )
         
         logging.info(f'Суммаризуем все данные summary | tones.Статья |{link}|.')

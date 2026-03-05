@@ -1,5 +1,6 @@
 import logging
 import time
+import warnings
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from models.validation import SendData
@@ -9,6 +10,13 @@ from models.models import State, ExpertOpinion
 from functions.functions import route_research, route_news
 from search.search import search
 from agent.agents import genertae_valid_question, news_selection, parse_news, site_parser, finaly_expert
+
+
+warnings.filterwarnings(
+    "ignore", 
+    category=UserWarning, 
+    module="pydantic"
+)
 
 
 builder = StateGraph(State)

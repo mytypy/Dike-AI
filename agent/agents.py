@@ -34,6 +34,7 @@ async def finaly_expert(state: State):
                   system_prompt=SYSTEM_PROMPT_FOR_EXPERT,
                   pydantic_object=ExpertOpinion,
                   url=FULL_URL,
+                  temperature=0.25,
                   top_p=0.9)
     
     context, facts = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor, news=state.news)
@@ -62,7 +63,7 @@ async def parse_news(state: State):
     agent = Agent(agent_name='Parser', model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
                   pydantic_object=ContentAnalysis,
                   url=FULL_URL,
-                  temperature=0.4)
+                  temperature=0.1)
     
     logging.info(f'{agent} начал свою работу')
     
@@ -106,7 +107,7 @@ async def news_selection(state: State):
     agent = Agent(agent_name='News Selection', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
                   pydantic_object=ResultsOutput,
                   url=FULL_URL,
-                  temperature=0.8
+                  temperature=0.1
                   )
     
     input_data = f"""Вопрос пользователя: {state.query}
@@ -123,7 +124,7 @@ Snippets List:
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
     logging.info(f'{agent} отработал: осталось {len(result.results)} новостей из {len(state.search_data)}')
-    await send_action_to_user(message=f'{agent} отбираем новости, которые подходят под ваш вопрос.', user_id=state.user_id)
+    await send_action_to_user(message=f'{agent} отбираю новости, которые подходят под ваш вопрос.', user_id=state.user_id)
     
     return {'validated_titles': result}
 
@@ -140,7 +141,7 @@ async def genertae_valid_question(state: State):
     agent = Agent(agent_name='Prompt engineer', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
                   pydantic_object=ResponseQuestionOutput,
                   url=FULL_URL,
-                  temperature=0.7,
+                  temperature=0.2,
                   top_p=0.9
                   )
 
@@ -152,6 +153,6 @@ async def genertae_valid_question(state: State):
                                                  data_for_agent={"input_data": query})
     
     result.response = result.response.capitalize()
-    await send_action_to_user(message=f'Получили ответ от {agent}.', user_id=state.user_id)
+    await send_action_to_user(message=f'Получил ответ от {agent}.', user_id=state.user_id)
     
     return {'query': result}
