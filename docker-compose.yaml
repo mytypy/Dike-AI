@@ -1,5 +1,15 @@
 services:
   
+  dike-ai-gateway:
+    container_name: APIgateway
+    ports:
+      - "8002:8002"
+    build:
+      context: gateway/
+      dockerfile: Dockerfile
+    networks:
+      - dike_network
+      
   dike-ai-bot:
     container_name: DikeAI_bot
     ports:
@@ -19,6 +29,17 @@ services:
       dockerfile: Dockerfile 
     networks:
       - dike_network
+
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    hostname: rabbitmq
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+    env_file:
+      - .env
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
 
   caddy:
     container_name: caddy
@@ -76,9 +97,8 @@ networks:
   dike_network:
 
 volumes:
-  huggingface_cache:
-  ollama:
   caddy-data:
   caddy-config:
   valkey-data2:
   searxng-data:
+  rabbitmq-data:

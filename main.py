@@ -55,11 +55,11 @@ builder.add_conditional_edges(
 
 graph = builder.compile()
 app = FastAPI()
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 
 @app.post('/send/')
 async def run_agents(data: SendData):
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     start = time.time()
     try:
         final_state = await graph.ainvoke({'start_query': data.question, 'user_id': data.user_id})

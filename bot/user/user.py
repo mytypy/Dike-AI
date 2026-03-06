@@ -10,15 +10,6 @@ from requests.server import send_question
 
 
 router = Router(name=__name__)
-
-
-async def split_for_telegram(text: str, limit: int = 4096) -> List:
-    return textwrap.wrap(
-        text,
-        width=limit,
-        break_long_words=True,
-        replace_whitespace=False
-    )
     
     
 class QuestionState(StatesGroup):
@@ -79,6 +70,7 @@ async def summary(message: Message, state: FSMContext, data: dict):
     question = data['question']
     
     result = await send_question(question=question, user_id=message.from_user.id)
+    
     error = result.get('error')
     
     if error:
@@ -86,31 +78,9 @@ async def summary(message: Message, state: FSMContext, data: dict):
             text=error,
             reply_markup=await fact_keyboard()
         )
-        print(result['dev'])
-        await message.answer(text=f'Думал над ответом: {result['time_response']} секунд')
         return
-    else:
-        indexing_facts: list[str] = result['facts']
-        expert: str = result['expert']
-        fact_ids: list[int] = result['fact_ids']
-        
-        await message.answer(
-            text='--------- Источники данных ---------'
-        )
-        for fact_id in fact_ids:
-            chunked = await split_for_telegram(text=indexing_facts[fact_id - 1])
-            
-            for chunk in chunked:
-                await message.answer(text=chunk)
-                await asyncio.sleep(0.2)
-            else:
-                await message.answer(text='-'*40)
-            
-        await message.answer(
-            text=f'''
-Вердикт эксперта:
-
-{expert}
-''', reply_markup=await fact_keyboard()
-        )
-        await message.answer(text=f'Думал над ответом: {result['time_response']} секунд')
+    
+    await message.answer(
+        text=result.get('response', "Упс... Ошибка"),
+        reply_markup=await fact_keyboard()
+    )

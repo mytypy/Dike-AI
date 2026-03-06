@@ -11,6 +11,10 @@ async def send_question(question: str, user_id: int):
         'user_id': user_id
     }
     
-    async with ClientSession(timeout=ClientTimeout(total=1000)) as session:
-        async with session.post(url=f'{base_url}/send/', json=data) as response:
-            return await response.json()
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=1000)) as session:
+            async with session.post(url=f'{base_url}/send/', json=data) as response:
+                return await response.json()
+    
+    except Exception:
+        return {'error': 'В данный момент система DikeAI не работает. Приносим свои извинения :('}

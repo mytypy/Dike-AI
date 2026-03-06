@@ -1,0 +1,5 @@
+redis
+pydantic
+fastapi
+uvicorn
+pydantic_settings
