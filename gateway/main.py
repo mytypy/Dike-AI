@@ -1,27 +1,26 @@
 import logging
-import aio_pika
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from models.validation import SendData
 from cache import Redis
 from models.settings import AppSettings
 from rabbit.settings import get_connection, MQ_QUEUE, MQ_ROUTING_KEY, MQ_EXCHANGE
+from constants import REDIS_HOST
 from rabbit.producer import set_task
 
 
-app = FastAPI()
 
 
-@app.on_event('startup')
-async def lifespan():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    Redis(host='redis')
+    app.state.redis = Redis(host=REDIS_HOST)
     settings = AppSettings()
-    
     
     app.state.connection = await get_connection(host='rabbitmq', port=5672, login=settings.DEFAULT_USER, password=settings.DEFAULT_PASS)
     app.state.channel = await app.state.connection.channel()
-    queue = await app.state.channel.declare_queue(queue=MQ_QUEUE, durable=True)
+    queue = await app.state.channel.declare_queue(name=MQ_QUEUE, durable=True)
     
     exchange = await app.state.channel.declare_exchange(
         name=MQ_EXCHANGE,
@@ -29,22 +28,26 @@ async def lifespan():
     )
     
     await queue.bind(exchange, routing_key=MQ_ROUTING_KEY)
+    
     try:
         yield
     finally:
         await app.state.connection.close()
+
     
+app = FastAPI(lifespan=lifespan)
+
 
 @app.post('/send/')
 async def run_agents(data: SendData):
-    redis = Redis()
-    ttl, limit = await redis.check_or_set_limit(data.user_id)
+    # redis = app.state.redis
+    # ttl, limit = await redis.check_or_set_limit(data.user_id)
     
-    if not limit:
-        minutes = ttl // 60
-        seconds = ttl % 60
+    # if not limit:
+    #     minutes = ttl // 60
+    #     seconds = ttl % 60
         
-        return JSONResponse(content={'error': f'Вы достигли лимита в запросах. Лимит 5 запросов в минуту. Подождите еще {minutes} минут {seconds} секунд.', 'time_response': 0, 'dev': 'ok'}, status_code=403)
+    #     return JSONResponse(content={'error': f'Вы достигли лимита в запросах. Лимит 5 запросов в минуту. Подождите еще {minutes} минут {seconds} секунд.', 'time_response': 0, 'dev': 'ok'}, status_code=403)
     
     await set_task(user_id=data.user_id, question=data.question, channel=app.state.channel, connection=app.state.connection)
     

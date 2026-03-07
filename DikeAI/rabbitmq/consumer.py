@@ -1,0 +1,46 @@
+import time
+import logging
+import json
+from aio_pika.abc import AbstractRobustChannel, AbstractIncomingMessage
+from graph_st import graph
+from models.models import ExpertOpinion
+from functions.functions import send_response
+
+
+async def run_agents(question: str, user_id: int):
+    start = time.time()
+    try:
+        final_state = await graph.ainvoke({'start_query': question, 'user_id': user_id})
+    except Exception as er:
+        end = time.time()
+        time_response = end - start
+        logging.error(er)
+        
+        return {'error': f'{er}', 'dev': f'{er}', 'time_response': time_response, 'user_id': user_id}
+    else:
+        indexing_facts = final_state['indexing_facts']
+        expert: ExpertOpinion = final_state['expert_opinion']
+        end = time.time()
+        time_response = end - start
+        
+        return {'facts': indexing_facts, 'expert': expert.response, 'fact_ids': expert.facts_ids, 'time_response': time_response, 'user_id': user_id}
+
+
+async def on_message(message: AbstractIncomingMessage):
+    decode_msg = message.body
+    json_msg = json.loads(decode_msg)
+    
+    logging.info(f'Сообщение пользователя с id: {json_msg.get('user_id')}\n{json_msg.get('question')}')
+    response = await run_agents(question=json_msg['question'], user_id=json_msg['user_id'])
+    path = 'send_data_from_error_task' if response.get('error') else 'send_data_from_complete_task'
+    
+    await send_response(data=response, path=path)
+    await message.ack()
+    
+    
+async def consume_messages(channel: AbstractRobustChannel, queue_name: str) -> None:
+    await channel.set_qos(prefetch_count=5)
+    queue = await channel.declare_queue(name=queue_name, durable=True)
+    
+    logging.info('Consumer начинает свою работу')
+    await queue.consume(on_message)

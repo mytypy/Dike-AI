@@ -3,3 +3,4 @@ pydantic
 fastapi
 uvicorn
 pydantic_settings
+aio_pika

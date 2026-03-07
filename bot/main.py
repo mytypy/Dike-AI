@@ -84,7 +84,7 @@ async def send_msg_from_task_complete(data: FromTaskComplete):
 {expert}
 ''', reply_markup=await fact_keyboard()
         )
-    await bot.send_message(chat_id=data.user_id, text=f'Думал над ответом: {data.time_response:.2} секунд')
+    await bot.send_message(chat_id=data.user_id, text=f'Думал над ответом: {round(data.time_response, 2)} секунд')
 
 
 @app.post('/send_data_from_error_task/')

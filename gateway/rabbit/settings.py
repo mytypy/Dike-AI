@@ -8,4 +8,4 @@ MQ_EXCHANGE = 'tasks'
 
 
 async def get_connection(**kwargs) -> AbstractRobustConnection:
-    await aio_pika.connect_robust(**kwargs)
+    return await aio_pika.connect_robust(**kwargs)
