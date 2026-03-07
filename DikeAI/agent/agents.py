@@ -90,7 +90,8 @@ async def site_parser(state: State):
     logging.info('Парсим текст новостей')
     
     news_for_sorting = await asyncio.to_thread(get_news, state.validated_titles.results, state.search_data)
-    news = await asyncio.to_thread(parse_text, news_for_sorting)
+    # news = await asyncio.to_thread(parse_text, news_for_sorting)
+    news = await parse_text(sites=news_for_sorting)
     
     if len(news) == 0:
         # await send_action_to_user(message=f'Неудалось спарсить текст с сайтов. Пробую еще раз', user_id=state.user_id)

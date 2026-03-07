@@ -1,4 +1,5 @@
 import uuid
+import asyncio
 import random
 from aiohttp import ClientSession
 import os
@@ -6,6 +7,9 @@ import shutil
 import logging
 import re
 import trafilatura
+from curl_cffi import AsyncSession
+from curl_cffi.requests.impersonate import REAL_TARGET_MAP
+from curl_cffi.requests.models import Response
 from urllib.parse import urlparse
 from random import shuffle
 from typing import List, Dict
@@ -125,63 +129,128 @@ def blacklist_filter(results: List[Dict], shuffle_results: bool = True) -> List[
     return clean
 
 
-def parse_text(sites: List[dict]):
-    session_id = str(uuid.uuid4())[:8]
-    random_port = random.randint(10000, 20000)
-    
-    profile_path = f'/tmp/drission_profile_{session_id}'
-    
-    if os.path.exists(profile_path):
-        shutil.rmtree(profile_path, ignore_errors=True)
-
-    co = ChromiumOptions()
-    co.set_browser_path('/usr/bin/chromium')
-    co.set_user_data_path(profile_path)
-    co.set_local_port(random_port)
-    
-    co.headless(True)
-    co.set_argument('--no-sandbox')
-    co.set_argument('--disable-dev-shm-usage')
-    co.set_argument('--disable-gpu')
+async def fetch_site(s, site_data):
+    link = site_data["link"]
 
     try:
-        page = ChromiumPage(co)
+        response = await s.get(
+            link,
+            impersonate=REAL_TARGET_MAP[random.choice(list(REAL_TARGET_MAP))],
+            timeout=10
+        )
     except Exception as er:
-        logging.error(f'Упал DrissionPage {er}')
+        logging.error(f'Ошибка: {er} у сайта {site_data['link']}')
         
-        return []
+        return
 
-    new_sites = []
+    content = trafilatura.extract(response.text)
+
+    if not content or len(content) < 200:
+        logging.warning(f"Скипаем статью {site_data['title']} — слишком короткий текст")
+        logging.info(content)
+            
+    elif "{" in content[:50] and "}" in content[:50]:
+        logging.warning(f"Скипаем статью {site_data['title']} — похоже на код")
+        logging.info(content)
+    else:
+        site_data["text"] = content
     
-    try:
-        for index, site_data in enumerate(sites):
-            link = site_data['link']
+    return site_data
+    
+    
+async def parse_text(sites: List[dict]):    
+    async with AsyncSession() as s:
+        tasks = [
+            fetch_site(s, site_data)
+            for site_data in sites
+        ]
+    
+        results = await asyncio.gather(*tasks)
+    
+    return [r for r in results if r]
+
+    # async with AsyncSession() as s:        
+    #     for index, site_data in enumerate(sites):
+    #         link = site_data['link']
             
-            page.get(link, timeout=5, retry=1)
-            page.scroll.down(500)
+    #         response = await s.get(link, impersonate=REAL_TARGET_MAP[random.choice(list(REAL_TARGET_MAP))])
+    #         # page.get(link, timeout=5, retry=1) 
+    #         # page.scroll.down(500)
             
-            content = trafilatura.extract(page.html)
+    #         content = trafilatura.extract(response.text)
             
-            if not content or len(content) < 200:
-                logging.warning(f"Скипаем статью {site_data['title']} — слишком короткий текст")
-                logging.info(content)
-                continue
+    #         if not content or len(content) < 200:
+    #             logging.warning(f"Скипаем статью {site_data['title']} — слишком короткий текст")
+    #             logging.info(content)
+    #             continue
             
-            elif "{" in content[:50] and "}" in content[:50]:
-                logging.warning(f"Скипаем статью {site_data['title']} — похоже на код")
-                logging.info(content)
-                continue
+    #         elif "{" in content[:50] and "}" in content[:50]:
+    #             logging.warning(f"Скипаем статью {site_data['title']} — похоже на код")
+    #             logging.info(content)
+    #             continue
             
-            else:
-                sites[index].update({'text': content})
-                new_sites.append(sites[index])
+    #         else:
+    #             sites[index].update({'text': content})
+    #             new_sites.append(sites[index])
+    
+    # return new_sites
+    
+    # session_id = str(uuid.uuid4())[:8]
+    # random_port = random.randint(10000, 20000)
+    
+    # profile_path = f'/tmp/drission_profile_{session_id}'
+    
+    # if os.path.exists(profile_path):
+    #     shutil.rmtree(profile_path, ignore_errors=True)
+
+    # co = ChromiumOptions()
+    # co.set_browser_path('/usr/bin/chromium')
+    # co.set_user_data_path(profile_path)
+    # co.set_local_port(random_port)
+    
+    # co.headless(True)
+    # co.set_argument('--no-sandbox')
+    # co.set_argument('--disable-dev-shm-usage')
+    # co.set_argument('--disable-gpu')
+
+    # try:
+    #     page = ChromiumPage(co)
+    # except Exception as er:
+    #     logging.error(f'Упал DrissionPage {er}')
+        
+    #     return []
+
+    # new_sites = []
+    
+    # try:
+    #     for index, site_data in enumerate(sites):
+    #         link = site_data['link']
+            
+    #         page.get(link, timeout=5, retry=1)
+    #         page.scroll.down(500)
+            
+    #         content = trafilatura.extract(page.html)
+            
+    #         if not content or len(content) < 200:
+    #             logging.warning(f"Скипаем статью {site_data['title']} — слишком короткий текст")
+    #             logging.info(content)
+    #             continue
+            
+    #         elif "{" in content[:50] and "}" in content[:50]:
+    #             logging.warning(f"Скипаем статью {site_data['title']} — похоже на код")
+    #             logging.info(content)
+    #             continue
+            
+    #         else:
+    #             sites[index].update({'text': content})
+    #             new_sites.append(sites[index])
                 
-    finally:
-        page.quit()
-        if os.path.exists(profile_path):
-            shutil.rmtree(profile_path, ignore_errors=True)
+    # finally:
+    #     page.quit()
+    #     if os.path.exists(profile_path):
+    #         shutil.rmtree(profile_path, ignore_errors=True)
     
-    return new_sites
+    # return new_sites
     
     
 def get_news(choices: List[Choicer], search_news: List[dict]) -> List[dict]:
