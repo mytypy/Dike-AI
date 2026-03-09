@@ -9,7 +9,8 @@ import asyncio
 
 from real_headers import real_headers
 from langchain_community.utilities import SearxSearchWrapper
-from functions.functions import blacklist_filter, send_action_to_user
+from functions.dike_requests.bot_requests import send_action_to_user
+from functions.blacklist.blacklist import blacklist_filter
 from models.models import State
 
 

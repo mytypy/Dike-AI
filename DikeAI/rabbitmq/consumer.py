@@ -4,7 +4,8 @@ import json
 from aio_pika.abc import AbstractRobustChannel, AbstractIncomingMessage
 from graph_st import graph
 from models.models import ExpertOpinion
-from functions.functions import send_response
+from functions.dike_requests.bot_requests import send_response
+from constants.constants import SAFETY_MESSAGE
 
 
 async def run_agents(question: str, user_id: int):
@@ -18,13 +19,20 @@ async def run_agents(question: str, user_id: int):
         
         return {'error': f'{er}', 'dev': f'{er}', 'time_response': time_response, 'user_id': user_id}
     else:
-        indexing_facts = final_state['indexing_facts']
-        expert: ExpertOpinion = final_state['expert_opinion']
+        safety_result = final_state['safety_result']
+        logging.info(f'Рассуждение модератора: {safety_result.reason}')
+        
         end = time.time()
         time_response = end - start
         
-        return {'facts': indexing_facts, 'expert': expert.response, 'fact_ids': expert.facts_ids, 'time_response': time_response, 'user_id': user_id}
+        if safety_result.is_safe:
+            indexing_facts = final_state['indexing_facts']
+            expert: ExpertOpinion = final_state['expert_opinion']
 
+            return {'facts': indexing_facts, 'expert': expert.response, 'fact_ids': expert.facts_ids, 'time_response': time_response, 'user_id': user_id}
+
+        return {'error': SAFETY_MESSAGE, 'dev': '', 'time_response': time_response, 'user_id': user_id}
+    
 
 async def on_message(message: AbstractIncomingMessage):
     decode_msg = message.body

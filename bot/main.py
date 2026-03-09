@@ -43,7 +43,7 @@ dp.include_router(main_router)
 
 @dp.message(CommandStart())
 async def start(message: Message):
-    await message.answer(
+    msg = await message.answer(
         text='Привет, я, Dike AI. Я умный агент',
         reply_markup=await fact_keyboard()
     )
@@ -69,7 +69,8 @@ async def send_msg_from_task_complete(data: FromTaskComplete):
     )
     for fact_id in fact_ids:
         chunked = await split_for_telegram(text=indexing_facts[fact_id - 1])
-            
+        counter = 0
+        
         for chunk in chunked:
             await bot.send_message(chat_id=data.user_id, text=chunk)
             await asyncio.sleep(0.3)
@@ -94,4 +95,4 @@ async def send_msg_from_task_complete(data: FromTaskError):
         text=data.error
     )
     logging.error(data.dev)
-    await bot.send_message(chat_id=data.user_id, text=f'Думал над ответом: {data.time_response:.2} секунд')
+    await bot.send_message(chat_id=data.user_id, text=f'Думал над ответом: {round(data.time_response, 2)} секунд')

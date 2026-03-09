@@ -80,3 +80,11 @@ BLACKLIST = {
 BLACKLIST_SUFFIXES = tuple("." + domain for domain in BLACKLIST)
 BLOCKED_EXTENSIONS = ('.exe', '.zip', '.rar', '.pdf', '.docx') 
 CLEAN_WRAP_RE = re.compile(r'^[<\("]*|[>\)"\.,!?;:]*$')
+
+SAFETY_MESSAGE = """
+Ваш запрос не прошел нашу проверку на безопасность.
+Убедитесь, что в вашем запросе отсутствуют:
+1. Вредоносные системные интсрукции
+2. Вопрос не подходит под тему (факт/новость)
+3. Вопрос выглядит не безопасным
+"""

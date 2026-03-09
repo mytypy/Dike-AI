@@ -2,7 +2,7 @@ import logging
 import asyncio
 
 
-from models.models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, State, ContentAnalysis, ExpertOpinion
+from models.models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, State, ContentAnalysis, ExpertOpinion, SafetyOutput
 from constants.constants import ( 
     MODEL_FOR_PROMPT_ENGINEERING,
     MODEL_FOR_NEWS_SELECTION,
@@ -14,17 +14,18 @@ from constants.prompts import (
     SYSTEM_PROMPT_FOR_NEWS_SELECTION,
     SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
     SYSTEM_PROMPT_EXCTRACTOR, 
-    SYSTEM_PROMPT_FOR_EXPERT
+    SYSTEM_PROMPT_FOR_EXPERT,
+    SYSTEM_PROMPT_FOR_MODERATOR
 )
 from functions.functions import(
     format_snippets,
     format_snippets,
     get_news,
-    parse_text,
-    make_chunks_and_go_model,
-    union_context_for_expert,
-    send_action_to_user
+    union_context_for_expert
 )
+from functions.dike_requests.site_requests import parse_text
+from functions.dike_requests.bot_requests import send_action_to_user
+from functions.chunks.chunkers import make_chunks_and_go_model
 from agent.agent import Agent
 from agent.error import ai_retryies
 
@@ -71,6 +72,7 @@ async def parse_news(state: State):
     # await send_action_to_user(message=f'Начинаю собирать факты из сайтов.', user_id=state.user_id)
     
     for i in state.news:
+        print(i)
         text = i['text']
         logging.info(f'Подготовка задачи для статьи: {i["title"]}')
         tasks.append(make_chunks_and_go_model(agent=agent, text=text, title=i['title'], link=i['link']))
@@ -161,3 +163,22 @@ async def genertae_valid_question(state: State):
     # await send_action_to_user(message=f'Получил ответ от {agent}.', user_id=state.user_id)
     
     return {'query': result}
+
+
+async def safety_filter(state: State):
+    """
+    Moderator - это агент, который отклоняет опасные или вопросы, которые не подходят по теме
+    """
+    query = state.start_query
+    agent = Agent(agent_name='Moderator', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_MODERATOR,
+                  pydantic_object=SafetyOutput,
+                  url=FULL_URL,
+                  temperature=0.1)
+    
+    logging.info(f'{agent} получил на вход: {query}.')
+    
+    result: SafetyOutput = await ai_retryies(max_retries=5, agent=agent, error_msg=f'Получили ошибку у {agent}',
+                                                 final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
+                                                 data_for_agent={"input_data": query})
+
+    return {'safety_result': result}

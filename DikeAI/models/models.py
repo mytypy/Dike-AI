@@ -2,19 +2,24 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Literal
 
 
+class SafetyOutput(BaseModel):
+    reason: str = Field(description="Причина блокировки для пользователя. Пусто, если is_safe=true.")
+    is_safe: bool = Field(description="Безопасен ли запрос и относится ли он к фактчекингу?")
+
+
 class Choicer(BaseModel):
-    id: int = Field(..., description='ID сниппета из входного списка')
-    relevant: bool = Field(..., description='Подходит ли нам эта новость')
-    score: float = Field(..., ge=0.0, le=1.0, description='Оценка сходства')
-    
+    id: int = Field(description='ID сниппета из входного списка')
+    relevant: bool = Field(description='Подходит ли нам эта новость')
+    score: float = Field(ge=0.0, le=1.0, description='Оценка сходства')
+
     
 class ResultsOutput(BaseModel):
-    query: str = Field(..., description='Новость, которую запросил пользователь')
-    results: List[Choicer]
-    
+    query: str = Field(description='Новость, которую запросил пользователь')
+    results: List[Choicer]    
+
 
 class ResponseQuestionOutput(BaseModel):
-    response: str = Field(..., description='Сформулированный ответ')
+    response: str = Field(description='Сформулированный ответ')
     time_range: Literal["day", "week", "month", "year", "none"] = Field(
         description="Свежесть запроса. Срочные новости/слухи -> 'day' или 'week'. Исторические или научные факты -> 'none'."
     )
@@ -25,31 +30,32 @@ class ResponseQuestionOutput(BaseModel):
     
 
 class Claim(BaseModel):
-    statement: str = Field(..., description="Четкое утверждение, сформулированное в одном предложении. Например: 'Инфляция выросла на 5%'.")
-    quote: str = Field(..., description="Точная цитата из текста, подтверждающая это утверждение.")
+    statement: str = Field(description="Четкое утверждение, сформулированное в одном предложении. Например: 'Инфляция выросла на 5%'.")
+    quote: str = Field(description="Точная цитата из текста, подтверждающая это утверждение.")
     claim_type: Literal["STATISTIC", "QUOTE", "FACT", "OPINION", "PREDICTION"] = Field(default="FACT", description="Тип утверждения.")
     confidence: int = Field(description="Насколько уверенно автор заявляет это (0-100).", default=80, ge=0, le=100)
 
 
 class ContentAnalysis(BaseModel):
-    summary: str = Field(..., description="Единое связное краткое содержание всей статьи.")
-    key_claims: List[Claim] = Field(..., description="Список ключевых тезисов, фактов и заявлений, требующих внимания.")
-    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC", "SATIRICAL", "PROMOTIONAL"] = Field(..., description="Общий тон статьи.")
+    summary: str = Field(description="Единое связное краткое содержание всей статьи.")
+    key_claims: List[Claim] = Field(description="Список ключевых тезисов, фактов и заявлений, требующих внимания.")
+    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC", "SATIRICAL", "PROMOTIONAL"] = Field(description="Общий тон статьи.")
 
 
 class FinalSummary(BaseModel):
-    summary: str = Field(..., description="Единое связное краткое содержание всей статьи.")
-    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC", "SATIRICAL", "PROMOTIONAL"] = Field(..., description="Общий тон статьи.")
+    summary: str = Field(description="Единое связное краткое содержание всей статьи.")
+    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC", "SATIRICAL", "PROMOTIONAL"] = Field(description="Общий тон статьи.")
 
 
 class ExpertOpinion(BaseModel):
-    response: str = Field(..., description="Развернутое аналитическое заключение (эссе). Текст должен быть связным, содержать прямой ответ и аргументацию.")
-    facts_ids: List[int] = Field(..., description="Список уникальных ID фактов (из входных данных), которые были использованы для формирования этого ответа.")
+    response: str = Field(description="Развернутое аналитическое заключение (эссе). Текст должен быть связным, содержать прямой ответ и аргументацию.")
+    facts_ids: List[int] = Field(description="Список уникальных ID фактов (из входных данных), которые были использованы для формирования этого ответа.")
 
 
 class State(BaseModel):
     start_query: str
     user_id: int
+    safety_result: Optional[SafetyOutput] = None
     counter: int = 0
     query: Optional[ResponseQuestionOutput] = None
     search_data: List[dict] = Field(default_factory=list)
