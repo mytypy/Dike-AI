@@ -50,7 +50,9 @@ class FinalSummary(BaseModel):
 class ExpertOpinion(BaseModel):
     response: str = Field(description="Развернутое аналитическое заключение (эссе). Текст должен быть связным, содержать прямой ответ и аргументацию.")
     facts_ids: List[int] = Field(description="Список уникальных ID фактов (из входных данных), которые были использованы для формирования этого ответа.")
-
+    verdict: Literal["ПРАВДА", "ФЕЙК", "ЗАБЛУЖДЕНИЕ", "ЧАСТИЧНАЯ ПРАВДА", "НЕТ ДАННЫХ"] = Field(description="Итоговый статус новости/факта")
+    confidence: float = Field(ge=0.0, le=100.0, description='Оцени в числах (от 0 до 100), насколько полно и надежно предоставленные факты доказывают твой вердикт')
+    
 
 class State(BaseModel):
     start_query: str

@@ -1,0 +1,7 @@
+fastapi
+SQLAlchemy
+asyncpg
+uvicorn
+pydantic_settings
+alembic
+PyJWT
