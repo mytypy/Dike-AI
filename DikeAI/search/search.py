@@ -50,7 +50,7 @@ async def search(state: State):
         return {'search_data': [], 'counter': state.counter + 1}
     else:
         logging.info('Получен ответ от мета-поисковика')
-        # await send_action_to_user(message=f'Получен ответ от мета-поисковика', user_id=state.user_id)
+        await send_action_to_user(message=f'Получен ответ от мета-поисковика', user_id=state.user_id)
 
         results = blacklist_filter(results)
         

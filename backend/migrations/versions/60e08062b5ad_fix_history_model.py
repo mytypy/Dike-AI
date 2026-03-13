@@ -1,8 +1,8 @@
-"""empty message
+"""fix history model
 
-Revision ID: 38fc080b18d8
+Revision ID: 60e08062b5ad
 Revises: 
-Create Date: 2026-03-11 16:36:05.194281
+Create Date: 2026-03-13 22:13:36.129686
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '38fc080b18d8'
+revision: str = '60e08062b5ad'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -27,29 +27,32 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('user_id')
     )
     op.create_table('question',
-    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('question_id', sa.Integer(), nullable=False),
     sa.Column('name', sa.Text(), nullable=False),
     sa.Column('expert_response', sa.Text(), nullable=False),
+    sa.Column('question_category', sa.String(length=255), nullable=False),
+    sa.Column('confidence', sa.Float(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.PrimaryKeyConstraint('id')
+    sa.PrimaryKeyConstraint('question_id')
     )
     op.create_table('history',
-    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('history_id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.BigInteger(), nullable=False),
     sa.Column('question_id', sa.Integer(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['question_id'], ['question.id'], ),
+    sa.ForeignKeyConstraint(['question_id'], ['question.question_id'], ),
     sa.ForeignKeyConstraint(['user_id'], ['dike_user.user_id'], ),
-    sa.PrimaryKeyConstraint('id')
+    sa.PrimaryKeyConstraint('history_id'),
+    sa.UniqueConstraint('user_id', 'question_id', name='user_question_unique')
     )
     op.create_table('source',
-    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('source_id', sa.Integer(), nullable=False),
     sa.Column('question_id', sa.Integer(), nullable=False),
     sa.Column('text', sa.Text(), nullable=False),
     sa.Column('link', sa.Text(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['question_id'], ['question.id'], ),
-    sa.PrimaryKeyConstraint('id')
+    sa.ForeignKeyConstraint(['question_id'], ['question.question_id'], ),
+    sa.PrimaryKeyConstraint('source_id')
     )
     # ### end Alembic commands ###
 

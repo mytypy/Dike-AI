@@ -30,7 +30,7 @@ class Model(DeclarativeBase):
 class User(Model):
     __tablename__ = 'dike_user'
 
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
     # chosen_character = mapped_column(ForeignKey('characters.id', ondelete='CASCADE', use_alter=True), nullable=True)
     
     # chosen = relationship('Character', foreign_keys=[chosen_character], lazy='selectin', post_update=True)
@@ -41,7 +41,7 @@ class User(Model):
 class Question(Model):
     __tablename__ = 'question'
     
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    question_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     expert_response: Mapped[str] = mapped_column(Text, nullable=False)
     question_category: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -56,8 +56,8 @@ class Question(Model):
 class Source(Model):
     __tablename__ = 'source'
     
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    question_id: Mapped[int] = mapped_column(ForeignKey("question.id"))
+    source_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.question_id"))
     text: Mapped[str] = mapped_column(Text, nullable=False)
     link: Mapped[str] = mapped_column(Text, nullable=False)
 
@@ -67,9 +67,9 @@ class Source(Model):
 class History(Model):
     __tablename__ = 'history'
     
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    history_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("dike_user.user_id"))
-    question_id: Mapped[int] = mapped_column(ForeignKey("question.id"))
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.question_id"))
     
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     

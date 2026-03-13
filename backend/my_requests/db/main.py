@@ -27,17 +27,17 @@ async def get_user(user_id: int, session: AsyncSession) -> User:
 
 async def get_user_history(user_id: int, session: AsyncSession):
     '''
-    select q.id, q.name, h.created_at, q.question_category, q.confidence, COUNT(s.id) AS source_ct
+    select q.question_id, q.name, h.created_at AS asked_at, q.question_category, q.confidence, COUNT(s.source_id) AS source_ct
     FROM 
         question q 
     INNER JOIN 
-        history h ON q.id = h.question_id
+        history h ON q.question_id = h.question_id
     INNER JOIN 
         source s ON s.question_id = h.question_id 
     WHERE 
-        h.user_id = 1124518724
+        h.user_id = :user_id
     GROUP BY 
-        q.id,               
+        q.question_id,               
         q.name, 
         h.created_at, 
         q.question_category, 
@@ -48,18 +48,18 @@ async def get_user_history(user_id: int, session: AsyncSession):
     
     query = (
         select(
-            Question.id,
+            Question.question_id,
             Question.name,
             History.created_at.label('asked_at'),
             Question.question_category,
             Question.confidence,
-            func.count(Source.id).label('source_ct')
+            func.count(Source.source_id).label('source_ct')
     )
-    .join(History, Question.id == History.question_id)
+    .join(History, Question.question_id == History.question_id)
     .join(Source, Source.question_id == History.question_id)
     .where(History.user_id == user_id)
     .group_by(
-        Question.id,
+        Question.question_id,
         Question.name,
         History.created_at,
         Question.question_category,
@@ -72,5 +72,44 @@ async def get_user_history(user_id: int, session: AsyncSession):
     return result.mappings().all()
 
 
-async def get_question(question_id: int):
-    query = select(Question.expert_response).where(Question.id == question_id)
+async def get_user_question_response(question_id: int, user_id: int, session: AsyncSession):
+    """
+    select 
+ 	    q.expert_response 
+    FROM 
+        question q 
+    INNER JOIN 
+        history h ON q.question_id = h.question_id
+    WHERE 
+        h.user_id = :user_id AND
+        q.question_id = :question_id
+    """
+    query = (
+        select(Question.expert_response)
+        .join(History, Question.question_id == History.question_id)
+        .where(History.user_id == user_id,
+               Question.question_id == question_id
+               )
+        )
+
+    response = await session.execute(query)
+    
+    object_or_none = response.mappings().first()
+    
+    if object_or_none is None:
+        raise HTTPException(detail='Такого вопроса не существует или его у вас нет', status_code=404)
+
+    return object_or_none
+
+
+async def get_user_sources(question_id: int, session: AsyncSession):
+    """
+    select s.text, s.link
+    from "source" s 
+    where s.question_id = :question_id
+    """
+    ...
+    query = select(Source.text, Source.link).where(Source.question_id == question_id)
+    response = await session.execute(query)
+    
+    return response.mappings().all()
