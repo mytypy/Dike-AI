@@ -1,3 +1,4 @@
+from typing import Any
 from fastapi import HTTPException
 from urllib.parse import unquote
 from datetime import timedelta, datetime
@@ -26,7 +27,7 @@ class UserAuth:
         
         return jwt.encode(payload=payload, key=self.jwt_secret.SECRET, algorithm=self.jwt_secret.ALGORITHM)
     
-    async def decode_token(self, token: str):
+    async def decode_token(self, token: str) -> dict[str, Any]:
         try:
             token = jwt.decode(jwt=token, key=self.jwt_secret.SECRET, algorithms=self.jwt_secret.ALGORITHM)
         except jwt.ExpiredSignatureError:

@@ -9,7 +9,8 @@ from sqlalchemy import (
     ForeignKey,
     Text,
     DateTime,
-    Float
+    Float,
+    UniqueConstraint
 )
 from sqlalchemy.sql import func
 
@@ -71,3 +72,7 @@ class History(Model):
     question_id: Mapped[int] = mapped_column(ForeignKey("question.id"))
     
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    
+    __table_args__ = (
+        UniqueConstraint('user_id', 'question_id', name='user_question_unique'),
+    )
