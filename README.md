@@ -33,3 +33,8 @@ vllm/vllm-openai:v0.14.1
 | HF_TOKEN     | Ваш_HF_TOKEN  |
 | LD_LIBRARY_PATH | /usr/local/nvidia/lib64:/usr/local/cuda/lib64 |
 |PUBLIC_KEY | публичный_ssh_ключ |
+
+## 5. Запустить проект
+```bash
+docker-compose up -d
+```

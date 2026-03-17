@@ -3,9 +3,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth_conf import UserAuth
-from backend.db.config import get_db_session
-from backend.my_requests.db.main import set_user, get_user
-from backend.models.validators import InitData
+from db.config import get_db_session
+from my_requests.db.main import set_user, get_user
+from models.validators import InitData
 
 
 router = APIRouter(prefix='/auth', tags=['Работа с авторизацией'])

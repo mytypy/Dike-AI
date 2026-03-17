@@ -1,10 +1,8 @@
-import asyncio
-
 from fastapi.exceptions import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import insert, select, func, desc
-from backend.db.models import User, Question, History, Source
-from backend.db.utils import db_errors_to_http
+from db.models import User, Question, History, Source
+from db.utils import db_errors_to_http
 
 
 async def set_user(user_id: int, session: AsyncSession) -> User:
@@ -85,11 +83,21 @@ async def get_user_question_response(question_id: int, user_id: int, session: As
         q.question_id = :question_id
     """
     query = (
-        select(Question.expert_response)
+        select(Question.expert_response,
+               History.created_at.label('asked_at'),
+               Question.question_category,
+               Question.confidence,
+               func.count(Source.source_id).label('source_ct'))
         .join(History, Question.question_id == History.question_id)
         .where(History.user_id == user_id,
                Question.question_id == question_id
                )
+        .group_by(
+            History.created_at,
+            Question.expert_response,
+            Question.question_category,
+            Question.confidence
+        )
         )
 
     response = await session.execute(query)

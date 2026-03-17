@@ -5,7 +5,7 @@ from constants import EXPIRE, MAX_REQUESTS
 class Redis:
     
     def __init__(self, **kwargs):
-        self.redis = aioredis.Redis(**kwargs)
+        self.redis = aioredis.Redis(**kwargs, decode_responses=True)
         
     async def check_or_set_limit(self, user_id: int):        
         key = f"rate_limit:{user_id}"

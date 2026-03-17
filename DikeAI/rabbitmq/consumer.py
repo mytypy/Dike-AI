@@ -4,20 +4,22 @@ import json
 from aio_pika.abc import AbstractRobustChannel, AbstractIncomingMessage
 from graph_st import graph
 from models.models import ExpertOpinion
-from functions.dike_requests.bot_requests import send_response
 from constants.constants import SAFETY_MESSAGE
+from functions.redis.redis_con import redis
+from db.requests import database
 
 
 async def run_agents(question: str, user_id: int):
     start = time.time()
+    
     try:
         final_state = await graph.ainvoke({'start_query': question, 'user_id': user_id})
     except Exception as er:
         end = time.time()
         time_response = end - start
         logging.error(er)
-        
-        return {'error': f'{er}', 'dev': f'{er}', 'time_response': time_response, 'user_id': user_id}
+                
+        return {'expert': f'{er}', 'verdict': 'ОШИБКА', 'time_response': time_response, 'confidence': 100.0, 'facts': [], 'user_id': user_id}
     else:
         safety_result = final_state['safety_result']
         logging.info(f'Рассуждение модератора: {safety_result.reason}')
@@ -26,26 +28,39 @@ async def run_agents(question: str, user_id: int):
         time_response = end - start
         
         if safety_result.is_safe:
-            indexing_facts = final_state['indexing_facts']
+            facts_for_user = final_state['facts_for_user']
             expert: ExpertOpinion = final_state['expert_opinion']
+            sorted_facts = [i for i in facts_for_user if i['source_number'] in expert.facts_ids]
+            logging.info(f'sorted_facts:{sorted_facts}')
+            
+            return {'facts': sorted_facts, 'expert': expert.response,
+                    'time_response': time_response, 'user_id': user_id,
+                    'verdict': expert.verdict, 'confidence': expert.confidence}
 
-            return {'facts': indexing_facts, 'expert': expert.response, 'fact_ids': expert.facts_ids, 'time_response': time_response, 'user_id': user_id}
-
-        return {'error': SAFETY_MESSAGE, 'dev': '', 'time_response': time_response, 'user_id': user_id}
+        return {'error': SAFETY_MESSAGE, 'verdict': 'ОШИБКА', 'time_response': time_response, 'confidence': 100.0, 'facts': [], 'user_id': user_id}
     
 
 async def on_message(message: AbstractIncomingMessage):
     decode_msg = message.body
     json_msg = json.loads(decode_msg)
     
-    logging.info(f'Сообщение пользователя с id: {json_msg.get('user_id')}\n{json_msg.get('question')}')
-    response = await run_agents(question=json_msg['question'], user_id=json_msg['user_id'])
-    path = 'send_data_from_error_task' if response.get('error') else 'send_data_from_complete_task'
+    user_id = int(json_msg.get('user_id'))
+    user_question = json_msg.get('question')
     
-    await send_response(data=response, path=path)
+    logging.info(f'Сообщение пользователя с id: {user_id}\n{user_question}')
+    response = await run_agents(question=user_question, user_id=user_id)
+    await database.init_db()
+    
+    question_id = await database.set_data(user_id=user_id, facts=response['facts'],
+                            expert=response['expert'], user_question=user_question,
+                            verdict=response['verdict'], confidence=response['confidence'])
+    
+    await redis.set(f"task:{json_msg['task_id']}_{user_id}", question_id)
+    await redis.expire(f"task:{json_msg['task_id']}_{user_id}", time=60)
+    
     await message.ack()
     
-    
+
 async def consume_messages(channel: AbstractRobustChannel, queue_name: str) -> None:
     await channel.set_qos(prefetch_count=5)
     queue = await channel.declare_queue(name=queue_name, durable=True)

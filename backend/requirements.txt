@@ -5,3 +5,4 @@ uvicorn
 pydantic_settings
 alembic
 PyJWT
+redis

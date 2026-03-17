@@ -1,6 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import APIRouter, Depends
-from fastapi.responses import JSONResponse
 from utils.utils import is_auth
 from db.config import get_db_session
 from my_requests.db.main import get_user_history, get_user_question_response, get_user_sources

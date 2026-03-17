@@ -6,13 +6,13 @@ class JWTSecret(BaseSettings):
     ALGORITHM: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int
     
-    model_config = SettingsConfigDict(env_prefix="JWT_", extra='ignore', env_file='backend/.env')
+    model_config = SettingsConfigDict(env_prefix="JWT_", extra='ignore', env_file='.env')
     
     
 class BotSecret(BaseSettings):
     TOKEN: str
     
-    model_config = SettingsConfigDict(env_prefix="BOT_", extra='ignore', env_file='backend/.env')
+    model_config = SettingsConfigDict(env_prefix="BOT_", extra='ignore', env_file='.env')
 
 
 class DatabaseSettings(BaseSettings):
@@ -22,4 +22,4 @@ class DatabaseSettings(BaseSettings):
     PORT: int
     DB: str
 
-    model_config = SettingsConfigDict(env_prefix='POSTGRES_', env_file='backend/.env', extra='ignore')
+    model_config = SettingsConfigDict(env_prefix='POSTGRES_', env_file='.env', extra='ignore')

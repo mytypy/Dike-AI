@@ -54,14 +54,11 @@ def union_context_for_expert(from_exctractor: List[ContentAnalysis], news: list)
             f"{'-'*40}\n\n"
         )
         for_user = (
-            f"###ИСТОЧНИК №{index}\n"
-            "ССЫЛКА НА ИСТОЧНИК:\n"
-            f"{news[index - 1]['link']}\n\n"
             f"Краткая выжимка:{ca_object.summary}\n"
             "Ключевые факты и утверждения:\n"
             f"{alter_join_claims}"
         )
-        facts.append(for_user)
+        facts.append({"text": for_user, "link": news[index - 1]['link'], "source_number": index})
         full_context += source_block
     
     return ("###ФАКТЫ:\n" + full_context, facts)

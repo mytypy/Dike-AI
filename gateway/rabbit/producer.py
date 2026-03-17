@@ -1,13 +1,18 @@
 import json
+import uuid
 from aio_pika import Message
-from aio_pika.abc import AbstractRobustConnection, AbstractRobustChannel
+from aio_pika.abc import AbstractRobustChannel
 from rabbit.settings import MQ_EXCHANGE, MQ_ROUTING_KEY
+import redis.asyncio as aioredis
 
 
-async def set_task(user_id: int, question: str, connection: AbstractRobustConnection, channel: AbstractRobustChannel):
+async def set_task(user_id: int, question: str, redis: aioredis.Redis, channel: AbstractRobustChannel):
+    task_id = str(uuid.uuid4())
+    
     data = {
         'user_id': user_id,
-        'question': question
+        'question': question,
+        'task_id': task_id
     }
     
     message = Message(
@@ -21,3 +26,6 @@ async def set_task(user_id: int, question: str, connection: AbstractRobustConnec
         message,
         routing_key=MQ_ROUTING_KEY
     )
+    await redis.set(f"task:{task_id}_{user_id}", "processing")
+    
+    return task_id

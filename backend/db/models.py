@@ -10,7 +10,8 @@ from sqlalchemy import (
     Text,
     DateTime,
     Float,
-    UniqueConstraint
+    UniqueConstraint,
+    SmallInteger
 )
 from sqlalchemy.sql import func
 
@@ -21,6 +22,7 @@ class QuestionType(enum.Enum):
     MISCONCEPTION = 'ЗАБЛУЖДЕНИЕ'
     PARTIAL_TRUTH = 'ЧАСТИЧНАЯ ПРАВДА'
     NO_DATA = 'НЕТ ДАННЫХ'
+    ERROR = 'ОШИБКА'
     
 
 class Model(DeclarativeBase):
@@ -60,6 +62,7 @@ class Source(Model):
     question_id: Mapped[int] = mapped_column(ForeignKey("question.question_id"))
     text: Mapped[str] = mapped_column(Text, nullable=False)
     link: Mapped[str] = mapped_column(Text, nullable=False)
+    source_level: Mapped[int] = mapped_column(SmallInteger, nullable=True)
 
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

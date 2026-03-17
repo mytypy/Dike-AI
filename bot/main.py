@@ -69,13 +69,12 @@ async def send_msg_from_task_complete(data: FromTaskComplete):
     )
     for fact_id in fact_ids:
         chunked = await split_for_telegram(text=indexing_facts[fact_id - 1])
-        counter = 0
         
         for chunk in chunked:
             await bot.send_message(chat_id=data.user_id, text=chunk)
             await asyncio.sleep(0.3)
         else:
-            await bot.send_message(chat_id=data.user_id, text='-'*40)
+            await bot.send_message(chat_id=data.user_id, text='-'*70)
             
     await bot.send_message(
         chat_id=data.user_id,

@@ -104,3 +104,5 @@ yarl==1.22.0
 zstandard==0.25.0
 aio_pika
 curl_cffi
+asyncpg
+redis

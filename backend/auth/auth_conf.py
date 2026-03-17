@@ -2,7 +2,7 @@ from typing import Any
 from fastapi import HTTPException
 from urllib.parse import unquote
 from datetime import timedelta, datetime
-from backend.models.settings import JWTSecret, BotSecret
+from models.settings import JWTSecret, BotSecret
 
 import json
 import hmac

@@ -38,7 +38,7 @@ async def finaly_expert(state: State):
                   temperature=0.25,
                   top_p=0.9)
     
-    context, facts = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor, news=state.news)
+    context, for_user = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor, news=state.news)
     context = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n' + context
     
     logging.info(f'{agent} начал свою работу')
@@ -52,7 +52,7 @@ async def finaly_expert(state: State):
             data_for_agent={"input_data": context}
             )
     
-    return {'expert_opinion': result, 'indexing_facts': facts}
+    return {'expert_opinion': result, 'facts_for_user': for_user}
     
     
 async def parse_news(state: State):

@@ -39,6 +39,17 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  backend:
+    container_name: dike_ai_backend
+    ports:
+      - "8011:8011"
+    build:
+      context: backend/
+      dockerfile: Dockerfile
+    
+    networks:
+      - dike_network
+      
   rabbitmq:
     # image: rabbitmq:3.13-alpine
     image: rabbitmq:3-management-alpine
