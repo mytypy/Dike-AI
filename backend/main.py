@@ -38,10 +38,11 @@ async def get_categories(_ = Depends(is_auth)):
 async def check_task(task_id: str, auth = Depends(is_auth)):
     redis: aioredis.Redis = await app.state.redis
     status = await redis.get(f'task:{task_id}_{auth.get('sub')}')
-    await redis.delete(f'task:{task_id}_{auth.get('sub')}')
+    
+    if status not in ('processing', None):
+        await redis.delete(f'task:{task_id}_{auth.get('sub')}')
     
     return {'status': status}
-    ...
 
 
 app.include_router(auth_router)

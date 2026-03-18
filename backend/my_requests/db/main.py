@@ -5,6 +5,7 @@ from db.models import User, Question, History, Source
 from db.utils import db_errors_to_http
 
 
+@db_errors_to_http
 async def set_user(user_id: int, session: AsyncSession) -> User:
     await session.execute(insert(User).values(user_id=user_id))
     await session.commit()
@@ -14,6 +15,7 @@ async def set_user(user_id: int, session: AsyncSession) -> User:
     return result
 
 
+@db_errors_to_http
 async def get_user(user_id: int, session: AsyncSession) -> User:
     user = await session.get(User, user_id)
     
@@ -23,6 +25,7 @@ async def get_user(user_id: int, session: AsyncSession) -> User:
     return user
 
 
+@db_errors_to_http
 async def get_user_history(user_id: int, session: AsyncSession):
     '''
     select q.question_id, q.name, h.created_at AS asked_at, q.question_category, q.confidence, COUNT(s.source_id) AS source_ct
@@ -30,7 +33,7 @@ async def get_user_history(user_id: int, session: AsyncSession):
         question q 
     INNER JOIN 
         history h ON q.question_id = h.question_id
-    INNER JOIN 
+    LEFT JOIN 
         source s ON s.question_id = h.question_id 
     WHERE 
         h.user_id = :user_id
@@ -54,7 +57,7 @@ async def get_user_history(user_id: int, session: AsyncSession):
             func.count(Source.source_id).label('source_ct')
     )
     .join(History, Question.question_id == History.question_id)
-    .join(Source, Source.question_id == History.question_id)
+    .outerjoin(Source, Source.question_id == History.question_id)
     .where(History.user_id == user_id)
     .group_by(
         Question.question_id,
@@ -70,17 +73,25 @@ async def get_user_history(user_id: int, session: AsyncSession):
     return result.mappings().all()
 
 
+@db_errors_to_http
 async def get_user_question_response(question_id: int, user_id: int, session: AsyncSession):
     """
     select 
- 	    q.expert_response 
+ 	    q.expert_response, h.created_at as asked_at, q.question_category, q.confidence, COUNT(s.source_id) as source_ct
     FROM 
         question q 
     INNER JOIN 
         history h ON q.question_id = h.question_id
+    LEFT JOIN
+        source s ON s.question_id = h.question_id 
     WHERE 
         h.user_id = :user_id AND
         q.question_id = :question_id
+    GROUP BY 
+        h.created_at, 
+        q.question_category, 
+        q.confidence,
+        q.expert_response
     """
     query = (
         select(Question.expert_response,
@@ -89,6 +100,7 @@ async def get_user_question_response(question_id: int, user_id: int, session: As
                Question.confidence,
                func.count(Source.source_id).label('source_ct'))
         .join(History, Question.question_id == History.question_id)
+        .outerjoin(Source, Source.question_id == History.question_id)
         .where(History.user_id == user_id,
                Question.question_id == question_id
                )
@@ -110,14 +122,15 @@ async def get_user_question_response(question_id: int, user_id: int, session: As
     return object_or_none
 
 
+@db_errors_to_http
 async def get_user_sources(question_id: int, session: AsyncSession):
     """
-    select s.text, s.link
+    select s.text, s.link, s.source_level
     from "source" s 
     where s.question_id = :question_id
     """
     ...
-    query = select(Source.text, Source.link).where(Source.question_id == question_id)
+    query = select(Source.text, Source.link, Source.source_level).where(Source.question_id == question_id).order_by(desc(Source.source_level))
     response = await session.execute(query)
     
     return response.mappings().all()

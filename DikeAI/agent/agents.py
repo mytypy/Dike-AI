@@ -42,7 +42,7 @@ async def finaly_expert(state: State):
     context = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n' + context
     
     logging.info(f'{agent} начал свою работу')
-    await send_action_to_user(message=f'Подвожу итоги.', user_id=state.user_id)
+    # await send_action_to_user(message=f'Подвожу итоги.', user_id=state.user_id)
 
     result: ResponseQuestionOutput = await ai_retryies(
             max_retries=5,
@@ -69,7 +69,7 @@ async def parse_news(state: State):
     logging.info(f'{agent} начал свою работу')
     
     tasks = []
-    await send_action_to_user(message=f'Начинаю собирать факты из сайтов.', user_id=state.user_id)
+    # await send_action_to_user(message=f'Начинаю собирать факты из сайтов.', user_id=state.user_id)
     
     for i in state.news:
         print(i)
@@ -96,7 +96,7 @@ async def site_parser(state: State):
     news = await parse_text(sites=news_for_sorting)
     
     if len(news) == 0:
-        await send_action_to_user(message=f'Неудалось спарсить текст с сайтов. Пробую еще раз', user_id=state.user_id)
+        # await send_action_to_user(message=f'Неудалось спарсить текст с сайтов. Пробую еще раз', user_id=state.user_id)
 
         return {'news': news, 'counter': state.counter + 1}
     
@@ -127,7 +127,7 @@ Snippets List:
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
     logging.info(f'{agent} отработал: осталось {len(result.results)} новостей из {len(state.search_data)}')
-    await send_action_to_user(message=f'{agent} отбираю новости, которые подходят под ваш вопрос.', user_id=state.user_id)
+    # await send_action_to_user(message=f'{agent} отбираю новости, которые подходят под ваш вопрос.', user_id=state.user_id)
     
     return {'validated_titles': result}
 
@@ -153,14 +153,14 @@ async def genertae_valid_question(state: State):
                   )
 
     logging.info(f'{agent} получил на вход: {query}.')
-    await send_action_to_user(message=f'{agent} получил на вход вопрос.', user_id=state.user_id)
+    # await send_action_to_user(message=f'{agent} получил на вход вопрос.', user_id=state.user_id)
     
     result: ResponseQuestionOutput = await ai_retryies(max_retries=5, agent=agent, error_msg=f'Получили ошибку у {agent}',
                                                  final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
                                                  data_for_agent={"input_data": query})
     
     result.response = result.response.capitalize()
-    await send_action_to_user(message=f'Получил ответ от {agent}.', user_id=state.user_id)
+    # await send_action_to_user(message=f'Получил ответ от {agent}.', user_id=state.user_id)
     
     return {'query': result}
 
@@ -180,6 +180,6 @@ async def safety_filter(state: State):
     result: SafetyOutput = await ai_retryies(max_retries=5, agent=agent, error_msg=f'Получили ошибку у {agent}',
                                                  final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
                                                  data_for_agent={"input_data": query})
-    await send_action_to_user(message=f'Мысли модератора:\n\n{result.reason}', user_id=state.user_id)
+    # await send_action_to_user(message=f'Мысли модератора:\n\n{result.reason}', user_id=state.user_id)
     
     return {'safety_result': result}

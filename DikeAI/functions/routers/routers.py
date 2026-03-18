@@ -10,7 +10,7 @@ async def route_research(state: State):
     if state.counter > max_retries:
         raise RuntimeError('Неудалось сформировать данные о новости/факте после 5 поптыок. Обратитесь к @zxcmeee')
     elif len(data) == 0:
-        await send_action_to_user(message='Неудалось сформировать данные о новости/факте. Повторяю попытку...', user_id=state.user_id)
+        # await send_action_to_user(message='Неудалось сформировать данные о новости/факте. Повторяю попытку...', user_id=state.user_id)
         return 'retry'
     else:
         return 'ok'
@@ -34,6 +34,6 @@ async def route_news(state: State):
         return 'ok'
     
     else:
-        await send_action_to_user(message='Не удалось скачать ни одной страницы. Пробую перефразировать запрос...', user_id=state.user_id)
+        # await send_action_to_user(message='Не удалось скачать ни одной страницы. Пробую перефразировать запрос...', user_id=state.user_id)
         logging.error("Не удалось скачать ни одной страницы. Пробую перефразировать запрос.")        
         return 'retry'

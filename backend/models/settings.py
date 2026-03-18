@@ -1,6 +1,12 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+class AppSettings(BaseSettings):
+    GATEWAY_SERVER_URL: str
+    
+    model_config = SettingsConfigDict(env_file='.env', env_prefix='APP_', extra='ignore')
+    
+    
 class JWTSecret(BaseSettings):
     SECRET: str
     ALGORITHM: str

@@ -67,5 +67,5 @@ class State(BaseModel):
     from_exctractor: List[ContentAnalysis] = Field(default_factory=list)
     facts_for_user: List[dict[str, str, str]] = Field(default_factory=list)
     expert_opinion: ExpertOpinion = Field(
-    default_factory=lambda: ExpertOpinion(response="", facts_ids=[])
+    default_factory=lambda: ExpertOpinion(response="", facts_ids=[], verdict='ФЕЙК', confidence=0.0)
 )

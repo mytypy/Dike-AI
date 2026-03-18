@@ -1,4 +1,5 @@
 import json
+import logging
 import uuid
 from aio_pika import Message
 from aio_pika.abc import AbstractRobustChannel
@@ -26,6 +27,7 @@ async def set_task(user_id: int, question: str, redis: aioredis.Redis, channel: 
         message,
         routing_key=MQ_ROUTING_KEY
     )
+    logging.info(f'Поставили задачу {task_id}: {question[:50]}... для пользователя {user_id} в очередь')
     await redis.set(f"task:{task_id}_{user_id}", "processing")
     
     return task_id

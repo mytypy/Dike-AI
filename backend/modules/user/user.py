@@ -3,6 +3,8 @@ from fastapi import APIRouter, Depends
 from utils.utils import is_auth
 from db.config import get_db_session
 from my_requests.db.main import get_user_history, get_user_question_response, get_user_sources
+from models.validators import Query
+from my_requests.server.main import send_question
 
 
 router = APIRouter(prefix='/user', tags=['Работа с пользователем'])
@@ -16,7 +18,7 @@ async def get_questions(session: AsyncSession = Depends(get_db_session), auth = 
     return {'response': history}
 
 
-@router.get('/questions/{question_id}')
+@router.get('/questions/{question_id}/')
 async def get_question(question_id: int, session: AsyncSession = Depends(get_db_session), auth = Depends(is_auth)):
     user_id: int = int(auth.get('sub'))
     
@@ -26,4 +28,10 @@ async def get_question(question_id: int, session: AsyncSession = Depends(get_db_
     return {**question, "sources": sources}
 
 
-# Добавить отправку запросов и сделать чек в реальном времени
+@router.post('/questions/query/')
+async def make_query(data: Query, auth = Depends(is_auth)):
+    user_id: int = int(auth.get('sub'))
+    
+    response = await send_question(question=data.query, user_id=user_id)
+    
+    return response

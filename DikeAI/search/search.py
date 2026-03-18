@@ -20,14 +20,14 @@ async def search(state: State):
     headers = real_headers()
 
 
-    wrapper = SearxSearchWrapper(searx_host='http://searxng:8080', headers=headers, k=8)
+    wrapper = SearxSearchWrapper(searx_host='http://searxng:8080', headers=headers, k=10)
     tm_filt = state.query.time_range
     query = state.query.response
     
     search_kw = {
         "query": query,
         "categories": state.query.question_type,
-        "num_results": 8
+        "num_results": 10
     }
     # sites = concat_sites_names(trusted_sites=trusted_sites)
     
@@ -50,7 +50,7 @@ async def search(state: State):
         return {'search_data': [], 'counter': state.counter + 1}
     else:
         logging.info('Получен ответ от мета-поисковика')
-        await send_action_to_user(message=f'Получен ответ от мета-поисковика', user_id=state.user_id)
+        # await send_action_to_user(message=f'Получен ответ от мета-поисковика', user_id=state.user_id)
 
         results = blacklist_filter(results)
         

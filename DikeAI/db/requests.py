@@ -48,12 +48,12 @@ class Database:
                     user_id, question_id
                 )
                 if isinstance(facts, list) and facts:
-                    data = [(question_id, fact['text'], fact['link']) for fact in facts]
+                    data = [(question_id, fact['text'], fact['link'], fact['source_number']) for fact in facts]
                 
                     await connection.executemany( # Множественное сохранение
                     """
-                    INSERT INTO source(question_id, text, link)
-                    VALUES ($1, $2, $3);
+                    INSERT INTO source(question_id, text, link, source_level)
+                    VALUES ($1, $2, $3, $4);
                     """,
                     data
                     )

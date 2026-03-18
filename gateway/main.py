@@ -16,6 +16,7 @@ async def lifespan(app: FastAPI):
     app.state.redis = Redis(host=REDIS_HOST)
     settings = AppSettings()
     
+    logging.info('Consumer подключается')
     app.state.connection = await get_connection(host='rabbitmq', port=5672, login=settings.DEFAULT_USER, password=settings.DEFAULT_PASS)
     app.state.channel = await app.state.connection.channel()
     queue = await app.state.channel.declare_queue(name=MQ_QUEUE, durable=True)
@@ -26,6 +27,7 @@ async def lifespan(app: FastAPI):
     )
     
     await queue.bind(exchange, routing_key=MQ_ROUTING_KEY)
+    logging.info(f'Забиндили очередь {MQ_QUEUE}')
     
     try:
         yield
