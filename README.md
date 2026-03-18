@@ -13,8 +13,8 @@ vllm/vllm-openai:v0.14.1
 
 | Тип диска       | Размер |
 |-----------------|--------|
-| Container Disk  | 10GB   |
-| Volume Disk     | 80GB  |
+| Container Disk  | 5GB   |
+| Volume Disk     | 50GB  |
 
 - Volume mount path: /workspace
 
