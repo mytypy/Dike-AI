@@ -61,7 +61,6 @@ async def get_question(message: Message, state: FSMContext):
     await state.update_data(question=message.text)
     
     data = await state.get_data()
-    await state.clear()
     
     await summary(message, state, data)
 

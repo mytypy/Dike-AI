@@ -50,6 +50,7 @@ class FinalSummary(BaseModel):
 class ExpertOpinion(BaseModel):
     response: str = Field(description="Развернутое аналитическое заключение (эссе). Текст должен быть связным, содержать прямой ответ и аргументацию.")
     facts_ids: List[int] = Field(description="Список уникальных ID фактов (из входных данных), которые были использованы для формирования этого ответа.")
+    verdict: Literal["ПРАВДА", "ФЕЙК", "ЗАБЛУЖДЕНИЕ", "ЧАСТИЧНАЯ ПРАВДА", "НЕТ ДАННЫХ"] = Field(description="Итоговый статус новости/факта")
 
 
 class State(BaseModel):
@@ -65,5 +66,5 @@ class State(BaseModel):
     from_exctractor: List[ContentAnalysis] = Field(default_factory=list)
     indexing_facts: List[str] = Field(default_factory=list)
     expert_opinion: ExpertOpinion = Field(
-    default_factory=lambda: ExpertOpinion(response="", facts_ids=[])
+    default_factory=lambda: ExpertOpinion(response="", facts_ids=[], verdict='ФЕЙК')
 )

@@ -10,6 +10,7 @@ from settings.settings import BotSettings
 from settings.validation import SendData, FromTaskComplete, FromTaskError
 from keyboard.kb import fact_keyboard
 from main_router import router as main_router
+from aiogram.fsm.context import FSMContext
 
 
 bot_settings = BotSettings()
@@ -43,8 +44,18 @@ dp.include_router(main_router)
 
 @dp.message(CommandStart())
 async def start(message: Message):
-    msg = await message.answer(
-        text='Привет, я, Dike AI. Я умный агент',
+    await message.answer(
+        text='''
+Привет! Я Dike AI — мультиагентная система верификации медиаконтента. 🌐
+Я помогаю бороться с фейками и кликбейтом.
+
+Как это работает:
+1️⃣ Отправьте мне сомнительный факт или новость.
+2️⃣ Я соберу данные из источников по всему миру.
+3️⃣ Вы получите четкий ответ: правда это, ложь или манипуляция (с цитатами и ссылками).
+
+Жмите "Проверить факт/новость", чтобы узнать правду! ⚡️
+''',
         reply_markup=await fact_keyboard()
     )
 
@@ -58,9 +69,10 @@ async def send_message_to_user(data: SendData):
 
 
 @app.post('/send_data_from_complete_task/')
-async def send_msg_from_task_complete(data: FromTaskComplete):
+async def send_msg_from_task_complete(data: FromTaskComplete):    
     indexing_facts: list[str] = data.facts
     expert: str = data.expert
+    verdict = expert.verdict
     fact_ids: list[int] = data.fact_ids
         
     await bot.send_message(
@@ -69,7 +81,6 @@ async def send_msg_from_task_complete(data: FromTaskComplete):
     )
     for fact_id in fact_ids:
         chunked = await split_for_telegram(text=indexing_facts[fact_id - 1])
-        counter = 0
         
         for chunk in chunked:
             await bot.send_message(chat_id=data.user_id, text=chunk)
@@ -83,6 +94,8 @@ async def send_msg_from_task_complete(data: FromTaskComplete):
 Вердикт эксперта:
 
 {expert}
+
+Вывод: {verdict}
 ''', reply_markup=await fact_keyboard()
         )
     await bot.send_message(chat_id=data.user_id, text=f'Думал над ответом: {round(data.time_response, 2)} секунд')

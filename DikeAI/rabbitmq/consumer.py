@@ -29,7 +29,7 @@ async def run_agents(question: str, user_id: int):
             indexing_facts = final_state['indexing_facts']
             expert: ExpertOpinion = final_state['expert_opinion']
 
-            return {'facts': indexing_facts, 'expert': expert.response, 'fact_ids': expert.facts_ids, 'time_response': time_response, 'user_id': user_id}
+            return {'verdict': expert.verdict, 'facts': indexing_facts, 'expert': expert.response, 'fact_ids': expert.facts_ids, 'time_response': time_response, 'user_id': user_id}
 
         return {'error': SAFETY_MESSAGE, 'dev': '', 'time_response': time_response, 'user_id': user_id}
     
