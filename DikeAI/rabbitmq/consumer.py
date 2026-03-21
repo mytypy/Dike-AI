@@ -32,10 +32,8 @@ async def run_agents(question: str, user_id: int):
         if safety_result.is_safe:
             facts_for_user = final_state['facts_for_user']
             expert: ExpertOpinion = final_state['expert_opinion']
-            logging.info(expert.facts_ids)
             sorted_facts = [i for i in facts_for_user if i['source_number'] in expert.facts_ids]
-            logging.info(f'sorted_facts:{sorted_facts}')
-            
+                        
             return {'facts': sorted_facts, 'expert': expert.response,
                     'time_response': time_response, 'user_id': user_id,
                     'verdict': expert.verdict, 'confidence': expert.confidence}

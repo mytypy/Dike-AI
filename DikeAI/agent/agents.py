@@ -45,7 +45,7 @@ async def finaly_expert(state: State):
     # await send_action_to_user(message=f'Подвожу итоги.', user_id=state.user_id)
 
     result: ResponseQuestionOutput = await ai_retryies(
-            max_retries=5,
+            max_retries=7,
             agent=agent,
             error_msg=f'Получили ошибку у {agent}',
             final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
@@ -117,10 +117,8 @@ async def news_selection(state: State):
 
 Snippets List:
 {await asyncio.to_thread(format_snippets, state.search_data)}
-    """
-    logging.info(input_data)
-    
-    result: ResultsOutput = await ai_retryies(max_retries=5, agent=agent, error_msg=f'Получили ошибку у {agent}',
+    """    
+    result: ResultsOutput = await ai_retryies(max_retries=7, agent=agent, error_msg=f'Получили ошибку у {agent}',
                                         final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
                                         data_for_agent={"input_data": input_data})
 
@@ -155,7 +153,7 @@ async def genertae_valid_question(state: State):
     logging.info(f'{agent} получил на вход: {query}.')
     # await send_action_to_user(message=f'{agent} получил на вход вопрос.', user_id=state.user_id)
     
-    result: ResponseQuestionOutput = await ai_retryies(max_retries=5, agent=agent, error_msg=f'Получили ошибку у {agent}',
+    result: ResponseQuestionOutput = await ai_retryies(max_retries=7, agent=agent, error_msg=f'Получили ошибку у {agent}',
                                                  final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
                                                  data_for_agent={"input_data": query})
     
@@ -177,7 +175,7 @@ async def safety_filter(state: State):
     
     logging.info(f'{agent} получил на вход: {query}.')
     
-    result: SafetyOutput = await ai_retryies(max_retries=5, agent=agent, error_msg=f'Получили ошибку у {agent}',
+    result: SafetyOutput = await ai_retryies(max_retries=7, agent=agent, error_msg=f'Получили ошибку у {agent}',
                                                  final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
                                                  data_for_agent={"input_data": query})
     # await send_action_to_user(message=f'Мысли модератора:\n\n{result.reason}', user_id=state.user_id)

@@ -23,7 +23,7 @@ async def make_chunks_and_go_model(agent: Agent, text: str, title: str, link: st
         claims = []
         summary_list = []
         tones = []
-        MAX_RETRIES = 5
+        MAX_RETRIES = 7
         
         texts = text_splitter.split_text(text)
         lent_txt = len(texts)
