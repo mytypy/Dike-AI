@@ -38,7 +38,9 @@ services:
     depends_on:
       rabbitmq:
         condition: service_healthy
-
+      dike-ai-gateway:
+        condition: service_started
+      
   backend:
     container_name: dike_ai_backend
     ports:

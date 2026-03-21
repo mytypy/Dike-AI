@@ -7,6 +7,7 @@ from models.models import ExpertOpinion
 from constants.constants import SAFETY_MESSAGE
 from functions.redis.redis_con import redis
 from db.requests import database
+from constants.constants import MQ_ROUTING_KEY, MQ_EXCHANGE, MQ_QUEUE 
 
 
 async def run_agents(question: str, user_id: int):
@@ -63,9 +64,14 @@ async def on_message(message: AbstractIncomingMessage):
     await message.ack()
     
 
-async def consume_messages(channel: AbstractRobustChannel, queue_name: str) -> None:
+async def consume_messages(channel: AbstractRobustChannel) -> None:
     await channel.set_qos(prefetch_count=5)
-    queue = await channel.declare_queue(name=queue_name, durable=True)
+    
+    queue = await channel.declare_queue(name=MQ_QUEUE, durable=True)
+    exchange = await channel.declare_exchange(name=MQ_EXCHANGE)
+    
+    await queue.bind(exchange, routing_key=MQ_ROUTING_KEY)
     
     logging.info('Consumer начинает свою работу')
+    
     await queue.consume(on_message)

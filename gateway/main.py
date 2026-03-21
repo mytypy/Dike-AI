@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from models.validation import SendData
 from cache import Redis
 from models.settings import AppSettings
-from rabbit.settings import get_connection, MQ_QUEUE, MQ_ROUTING_KEY, MQ_EXCHANGE
+from rabbit.settings import get_connection, MQ_EXCHANGE
 from constants import REDIS_HOST
 from rabbit.producer import set_task
 
@@ -19,15 +19,13 @@ async def lifespan(app: FastAPI):
     logging.info('Consumer подключается')
     app.state.connection = await get_connection(host='rabbitmq', port=5672, login=settings.DEFAULT_USER, password=settings.DEFAULT_PASS)
     app.state.channel = await app.state.connection.channel()
-    queue = await app.state.channel.declare_queue(name=MQ_QUEUE, durable=True)
-    
-    exchange = await app.state.channel.declare_exchange(
+        
+    await app.state.channel.declare_exchange(
         name=MQ_EXCHANGE,
         type='direct'
     )
     
-    await queue.bind(exchange, routing_key=MQ_ROUTING_KEY)
-    logging.info(f'Забиндили очередь {MQ_QUEUE}')
+    logging.info(f'Создали {MQ_EXCHANGE} exchange')
     
     try:
         yield

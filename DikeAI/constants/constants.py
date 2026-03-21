@@ -11,7 +11,10 @@ MODEL_FOR_NEWS_SELECTION = MODEL_FOR_EXPERTING
 SETTINGS = AppSettings()
 SEMAPHORE = asyncio.Semaphore(62)
 FULL_URL = SETTINGS.LLM_URL.replace('|PORT_RUNPOD|', '8000')
-DIKE_AI_QUEUE = 'DikeAI_tasks'
+
+MQ_QUEUE = "DikeAI_tasks"
+MQ_ROUTING_KEY = 'task'
+MQ_EXCHANGE = 'tasks'
 
 
 BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx"}
