@@ -1,4 +1,5 @@
 import json
+import logging
 from aio_pika import Message
 from aio_pika.abc import AbstractRobustConnection, AbstractRobustChannel
 from rabbit.settings import MQ_EXCHANGE, MQ_ROUTING_KEY
@@ -21,3 +22,4 @@ async def set_task(user_id: int, question: str, connection: AbstractRobustConnec
         message,
         routing_key=MQ_ROUTING_KEY
     )
+    logging.info(f'Поставили задачу: {question[:50]}... для пользователя {user_id} в очередь')

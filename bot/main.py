@@ -10,7 +10,6 @@ from settings.settings import BotSettings
 from settings.validation import SendData, FromTaskComplete, FromTaskError
 from keyboard.kb import fact_keyboard
 from main_router import router as main_router
-from aiogram.fsm.context import FSMContext
 
 
 bot_settings = BotSettings()
@@ -72,7 +71,7 @@ async def send_message_to_user(data: SendData):
 async def send_msg_from_task_complete(data: FromTaskComplete):    
     indexing_facts: list[str] = data.facts
     expert: str = data.expert
-    verdict = expert.verdict
+    verdict = data.verdict
     fact_ids: list[int] = data.fact_ids
         
     await bot.send_message(

@@ -1,6 +1,4 @@
-import textwrap
-import asyncio
-from typing import List
+import logging
 from aiogram import Router, F
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
@@ -31,10 +29,11 @@ async def check_or_set_wait(message: Message, state: FSMContext):
     
 @router.message(F.text == 'Проверить факт/новость')
 async def fact_checker(message: Message, state: FSMContext):
-    type_wat = await check_or_set_wait(message=message, state=state)
+    # type_wat = await check_or_set_wait(message=message, state=state)
     
-    if type_wat == 'Sended':
-        return
+    # if type_wat == 'Sended':
+        # return
+    await state.set_state(QuestionState.question)
     
     await message.answer(
         text='Отправь мне новость или факт для проверки.',
@@ -58,9 +57,11 @@ async def go_back(message: Message, state: FSMContext):
 
 @router.message(QuestionState.question)
 async def get_question(message: Message, state: FSMContext):
-    await state.update_data(question=message.text)
+    text = message.text if message.text else message.caption
+    await state.update_data(question=text)
     
     data = await state.get_data()
+    await state.clear()
     
     await summary(message, state, data)
 
@@ -71,6 +72,7 @@ async def summary(message: Message, state: FSMContext, data: dict):
     result = await send_question(question=question, user_id=message.from_user.id)
     
     error = result.get('error')
+    logging.info(result)
     
     if error:
         await message.answer(
@@ -80,6 +82,6 @@ async def summary(message: Message, state: FSMContext, data: dict):
         return
     
     await message.answer(
-        text=result.get('response', "Упс... Ошибка"),
+        text=result.get('response', "Упс... Ошибка."),
         reply_markup=await fact_keyboard()
     )
