@@ -12,7 +12,7 @@ from rabbit.producer import set_task
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [ %(filename)s:%(lineno)d ] %(levelname)s %(message)s")
     app.state.redis = Redis(host=REDIS_HOST)
     settings = AppSettings()
     
@@ -49,6 +49,6 @@ async def go_agents_task(data: SendData):
     #     return JSONResponse(content={'error': f'Вы достигли лимита в запросах. Лимит 5 запросов в минуту. Подождите еще {minutes} минут {seconds} секунд.', 'time_response': 0, 'dev': 'ok'}, status_code=403)
     redis = app.state.redis.redis
     
-    task_id = await set_task(user_id=data.user_id, question=data.question, redis=redis, channel=app.state.channel)
+    task_id = await set_task(send_data=data, redis=redis, channel=app.state.channel)
     
     return JSONResponse(content={'response': 'Ваш вопрос был принят в обработку. Ожидайте!', 'task_id': task_id}, status_code=200)

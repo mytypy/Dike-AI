@@ -13,9 +13,8 @@ from constants.constants import MQ_ROUTING_KEY, MQ_EXCHANGE, MQ_QUEUE
 async def run_agents(question: str, user_id: int):
     start = time.time()
     
-    final_state = await graph.ainvoke({'start_query': question, 'user_id': user_id})
     try:
-        ...
+        final_state = await graph.ainvoke({'start_query': question, 'user_id': user_id})
     except Exception as er:
         end = time.time()
         time_response = end - start

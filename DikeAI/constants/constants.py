@@ -16,9 +16,35 @@ MQ_QUEUE = "DikeAI_tasks"
 MQ_ROUTING_KEY = 'task'
 MQ_EXCHANGE = 'tasks'
 
-
 BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx"}
 
+CORE_SITES = [
+    "tass.ru",
+    "rbc.ru",
+    "ria.ru",
+    "kommersant.ru",
+    "lenta.ru",
+    "interfax.ru",
+    "vedomosti.ru"
+]
+
+POOL_SITES = [
+    "bbc.com/russian",
+    "iz.ru",
+    "rg.ru",
+    "habr.com", 
+    "nplus1.ru",
+    "forbes.ru",
+    "gazeta.ru",
+    "kp.ru",
+    "fontanka.ru",
+    "dw.com/ru",
+    "vc.ru",
+    "dtf.ru",
+    "cyberleninka.ru",
+    "postnauka.ru",
+    "pikabu.ru"
+]
 
 BLACKLIST = {
     "youtube.com",

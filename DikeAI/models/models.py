@@ -61,6 +61,7 @@ class State(BaseModel):
     counter: int = 0
     query: Optional[ResponseQuestionOutput] = None
     search_data: List[dict] = Field(default_factory=list)
+    is_info_from_white_list: bool = Field(default=False)
     validated_titles: Optional[ResultsOutput] = None
     news: List[dict] = Field(default_factory=list)
     from_parse_news: List[dict] = Field(default_factory=list)

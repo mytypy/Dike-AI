@@ -41,6 +41,9 @@ async def finaly_expert(state: State):
     context, for_user = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor, news=state.news)
     context = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n' + context
     
+    if state.is_info_from_white_list:
+        context += '-----ПРОВЕРЕННЫЕ ИСТОЧНИКИ-----\n\n'
+    
     logging.info(f'{agent} начал свою работу')
     # await send_action_to_user(message=f'Подвожу итоги.', user_id=state.user_id)
 
