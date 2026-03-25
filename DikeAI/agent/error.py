@@ -18,7 +18,9 @@ async def ai_retryies(max_retries: int, agent: Agent, error_msg: str, final_err:
                 await asyncio.sleep(1)
                 
                 result = await agent.invoke(data_for_agent)
+                
                 return result
+            
             except Exception as er:
                 counter += 1
                 error = er

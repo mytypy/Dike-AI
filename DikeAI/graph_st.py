@@ -16,7 +16,6 @@ builder.add_node("site_parser", site_parser)
 builder.add_node('expert', finaly_expert)
 builder.set_entry_point('safety_filter')
 
-# builder.add_edge('safety_filter', 'generate_question')
 builder.add_edge("generate_question", "search")
 builder.add_edge("generate_news_selection", "site_parser")
 builder.add_edge("site_parser", "parse_news")

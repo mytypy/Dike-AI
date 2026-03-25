@@ -56,7 +56,7 @@ async def on_message(message: AbstractIncomingMessage):
                             verdict=response['verdict'], confidence=response['confidence'])
     
     await redis.set(f"task:{json_msg['task_id']}_{user_id}", question_id)
-    await redis.expire(f"task:{json_msg['task_id']}_{user_id}", time=60)
+    await redis.expire(f"task:{json_msg['task_id']}_{user_id}", time=30)
     
     await message.ack()
     
