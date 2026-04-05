@@ -12,10 +12,6 @@ SETTINGS = AppSettings()
 SEMAPHORE = asyncio.Semaphore(62)
 FULL_URL = SETTINGS.LLM_URL.replace('|PORT_RUNPOD|', '8000')
 
-MQ_QUEUE = "DikeAI_tasks"
-MQ_ROUTING_KEY = 'task'
-MQ_EXCHANGE = 'tasks'
-
 BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx"}
 
 CORE_SITES = [

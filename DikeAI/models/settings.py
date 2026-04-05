@@ -13,7 +13,12 @@ class AppSettings(BaseSettings):
 class RabbitMqSettings(BaseSettings):
     DEFAULT_USER: str
     DEFAULT_PASS: str
-    
+    HOST: str
+    QUEUE: str
+    ROUTING_KEY: str
+    EXCHANGE: str
+    PORT: int
+        
     model_config = SettingsConfigDict(env_file='.env', env_prefix='RABBITMQ_', extra='ignore')
 
 
@@ -25,3 +30,10 @@ class DatabaseSettings(BaseSettings):
     DB: str
 
     model_config = SettingsConfigDict(env_prefix='POSTGRES_', env_file='.env', extra='ignore')
+
+
+class RedisSettings(BaseSettings):
+    HOST: str
+    PORT: int
+    
+    model_config = SettingsConfigDict(env_prefix='REDIS_', env_file='.env', extra='ignore')

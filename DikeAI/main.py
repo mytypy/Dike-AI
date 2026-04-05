@@ -20,7 +20,7 @@ async def lifespan(app: FastAPI):
     
     settings = RabbitMqSettings()
     logging.info('Consumer подключается')
-    app.state.connection = await get_connection(host='rabbitmq', port=5672, login=settings.DEFAULT_USER, password=settings.DEFAULT_PASS)
+    app.state.connection = await get_connection(host=settings.HOST, port=settings.PORT, login=settings.DEFAULT_USER, password=settings.DEFAULT_PASS)
     app.state.channel = await app.state.connection.channel()
     
     await consume_messages(channel=app.state.channel)

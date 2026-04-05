@@ -1,3 +1,7 @@
 import redis.asyncio as aioredis
+from models.settings import RedisSettings
 
-redis = aioredis.Redis(host='redis', decode_responses=True)
+
+redis_settings = RedisSettings()
+
+redis = aioredis.Redis(host=redis_settings.HOST, port=redis_settings.PORT, decode_responses=True)
