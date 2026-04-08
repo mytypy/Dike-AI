@@ -573,7 +573,7 @@ body {
   color: var(--text-primary);
 }
 
-/* ══════════════════════════════════════════════════════════
+/* ═════════════════════════════════════════════════════════���
    NEWS FEED
 ══════════════════════════════════════════════════════════ */
 .news-feed {
@@ -968,6 +968,10 @@ body {
    ⑤ CSS animations handle the full sequence with no JS.
 ══════════════════════════════════════════════════════════ */
 
+/* ════════════════════════════════════════
+   BASE ITEM (каждая карточка)
+════════════════════════════════════════ */
+
 /* ── Incoming item wrapper ── */
 .news-item--incoming {
   /* Hidden by default */
@@ -975,16 +979,18 @@ body {
   opacity: 0;
   overflow: hidden;
   pointer-events: none;
-  /* No transition here — animation takes over when :target */
+  /* No transition here — animation takes over when :target or .news-item--loading */
 }
 
-/* ── Triggered state ── */
-#new-item:target {
+/* ── Triggered state (via :target or React state class) ── */
+
+#new-item:target,
+.news-item--loading {
   pointer-events: auto;
   max-height: none;
-  /* Slide-in + fade animation for the whole card */
+  opacity: 1;
+  overflow: visible;
   animation: itemSlideIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  /* Blue glow border while loading */
   border-color: rgba(87, 150, 245, 0.45);
   box-shadow:
     0 0 0 1px rgba(87, 150, 245, 0.3),
@@ -1015,16 +1021,21 @@ body {
   gap: 1rem;
 }
 
-/* Only show skeleton while :target is active */
+/* Only show skeleton while :target is active or loading class is present */
 .news-item--incoming .skeleton-card {
   display: none;
 }
 
 #new-item:target .skeleton-card {
   display: flex;
-  /* Skeleton fades OUT after delay */
   animation: skeletonFadeOut 0.35s ease forwards;
   animation-delay: var(--reveal-delay);
+}
+
+/* State-based loading: skeleton stays visible continuously */
+.news-item--loading .skeleton-card {
+  display: flex;
+  /* No fade-out animation — runs continuously while state = true */
 }
 
 @keyframes skeletonFadeOut {
@@ -1229,10 +1240,14 @@ body {
 
 #new-item:target .result-card {
   display: block;
-  /* Hidden until skeleton finishes */
   opacity: 0;
   animation: resultReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   animation-delay: var(--reveal-delay);
+}
+
+/* State-based loading: result card is hidden while loading */
+.news-item--loading .result-card {
+  display: none;
 }
 
 @keyframes resultReveal {
@@ -1252,11 +1267,6 @@ body {
 }
 
 /* Border glow fades to normal after reveal */
-#new-item:target {
-  animation:
-    itemSlideIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-    borderSettle 0.6s ease forwards var(--reveal-delay);
-}
 
 @keyframes borderSettle {
   from {
@@ -1361,7 +1371,8 @@ body {
   transition: opacity 0.28s ease, transform 0.28s ease;
 }
 
-.toast:target {
+.toast:target,
+.toast--visible {
   opacity: 1;
   transform: translateY(0) scale(1);
   pointer-events: auto;
@@ -1446,11 +1457,14 @@ body {
   border-radius: 50%;
   flex-shrink: 0;
   text-decoration: none;
+  border: none;
+  background: transparent;
   opacity: 0.5;
   transition: opacity var(--t), background var(--t);
   color: inherit;
   font-size: 0.75rem;
   margin-top: 2px;
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 

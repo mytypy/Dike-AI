@@ -17,4 +17,4 @@ class RedisSettings(BaseSettings):
     HOST: str
     PORT: int
     
-    model_config = SettingsConfigDict(env_file='.env', env_prefix='RABBITMQ_', extra='ignore')
+    model_config = SettingsConfigDict(env_file='.env', env_prefix='REDIS_', extra='ignore')

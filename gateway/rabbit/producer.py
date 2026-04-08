@@ -22,11 +22,11 @@ async def set_task(send_data: SendData, redis: aioredis.Redis, channel: Abstract
         content_type="application/json",
         delivery_mode=2
     )
-    exchange = await channel.get_exchange(settings.MQ_EXCHANGE)
+    exchange = await channel.get_exchange(settings.EXCHANGE)
     
     await exchange.publish(
         message,
-        routing_key=settings.MQ_ROUTING_KEY
+        routing_key=settings.ROUTING_KEY
     )
     logging.info(f'Поставили задачу {task_id}: {send_data.question[:50]}... для пользователя {user_id} в очередь')
     await redis.set(f"task:{task_id}_{user_id}", "processing")

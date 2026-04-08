@@ -1,6 +1,6 @@
-redis
-pydantic
-fastapi
-uvicorn
-pydantic_settings
-aio_pika
+redis==7.2.1
+pydantic==2.12.5
+fastapi==0.134.0
+uvicorn==0.41.0
+pydantic-settings==2.12.0
+aio-pika==9.6.1

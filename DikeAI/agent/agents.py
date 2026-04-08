@@ -8,7 +8,8 @@ from constants.constants import (
     MODEL_FOR_NEWS_SELECTION,
     MODEL_FOR_COLLECTING_DATA_FROM_SITES,
     MODEL_FOR_EXPERTING,
-    FULL_URL
+    FULL_URL,
+    BREAKING_NEWS_WARNING
     )
 from constants.prompts import (
     SYSTEM_PROMPT_FOR_NEWS_SELECTION,
@@ -54,6 +55,9 @@ async def finaly_expert(state: State):
             final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
             data_for_agent={"input_data": context}
             )
+    
+    if state.query.time_range == 'day':
+        result.response += f"\n\n{BREAKING_NEWS_WARNING}"
     
     return {'expert_opinion': result, 'facts_for_user': for_user}
     

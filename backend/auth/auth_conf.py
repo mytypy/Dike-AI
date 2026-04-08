@@ -31,9 +31,9 @@ class UserAuth:
         try:
             token = jwt.decode(jwt=token, key=self.jwt_secret.SECRET, algorithms=self.jwt_secret.ALGORITHM)
         except jwt.ExpiredSignatureError:
-            return "Токен истёк"
+            raise HTTPException(detail={'response': 'Токен истек'})
         except jwt.InvalidTokenError:
-            return "Токен невалиден"
+            raise HTTPException(detail={'response': 'Токен инвалид'})
         
         return token
 
@@ -53,4 +53,4 @@ class UserAuth:
         if h.hexdigest() == vals['hash']:   
             return user_id
         
-        raise HTTPException(detail='Telegram Access denied')
+        raise HTTPException(detail={'response': 'Telegram Access denied'})

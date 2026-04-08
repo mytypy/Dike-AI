@@ -23,7 +23,8 @@ async def lifespan(app: FastAPI):
     app.state.connection = await get_connection(host=settings.HOST, port=settings.PORT, login=settings.DEFAULT_USER, password=settings.DEFAULT_PASS)
     app.state.channel = await app.state.connection.channel()
     
-    await consume_messages(channel=app.state.channel)
+    await consume_messages(channel=app.state.channel, queue_name=settings.QUEUE,
+                           exchange_name=settings.EXCHANGE, routing_key=settings.ROUTING_KEY)
     
     yield
 

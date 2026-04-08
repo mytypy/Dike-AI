@@ -15,7 +15,7 @@ async def get_questions(session: AsyncSession = Depends(get_db_session), auth = 
     user_id: int = int(auth.get('sub'))
     history = await get_user_history(user_id=user_id, session=session)
             
-    return {'response': history}
+    return history
 
 
 @router.get('/questions/{question_id}/')

@@ -102,7 +102,7 @@ websocket-client==1.9.0
 xxhash==3.6.0
 yarl==1.22.0
 zstandard==0.25.0
-aio_pika
-curl_cffi
-asyncpg
-redis
+aio-pika==9.6.1
+curl_cffi==0.14.0
+asyncpg==0.31.0
+redis==7.2.1
