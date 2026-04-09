@@ -8,16 +8,16 @@ async function Auth(InitData, auth_url, registration_url) {
         'initData': InitData
     }
     try {
-        const response = await axios.post(auth_url, data)
+        const response = await axios.post(auth_url, data, {
+            withCredential: true
+        })
+        console.log(response)
         return {'accessToken': response.data.accessToken}
 
     } catch (error) {
-        try {
-            const response = await axios.post(registration_url, data)
-            return {'accessToken': response.data.accessToken}
-        } catch (error) {
-            return {'error': ERROR_MESSAGE}
-        }
+        console.log(error)
+
+        return {'error': ERROR_MESSAGE}
     }
 }
 
@@ -98,18 +98,18 @@ async function SendQuestion(url, query, token) {
     }
 }
 
-const auth_data = await Auth('wqdqwd', 'http://127.0.0.1:8011/auth/login/')
+const auth_data = await Auth('wqdqwd', 'http://127.0.0.1:8011/auth/authorization/')
 console.log(auth_data)
 
-// const categ = await GetCategories('http://127.0.0.1:8011/categories/', auth_data)
-// console.log(categ)
+// // const categ = await GetCategories('http://127.0.0.1:8011/categories/', auth_data)
+// // console.log(categ)
 
-// const user_questions = await UserQuestions('http://127.0.0.1:8011/user/questions/', auth_data)
-// console.log(user_questions)
+// // const user_questions = await UserQuestions('http://127.0.0.1:8011/user/questions/', auth_data)
+// // console.log(user_questions)
 
-// const user_detail_question = await UserDetailQuestion(`http://127.0.0.1:8011/user/questions/`, 13, auth_data)
-// console.log(user_detail_question.response)
+// // const user_detail_question = await UserDetailQuestion(`http://127.0.0.1:8011/user/questions/`, 13, auth_data)
+// // console.log(user_detail_question.response)
 
 
-const sended_query = await SendQuestion('http://127.0.0.1:8011/user/questions/query/', 'Гитлер убил Стива из маинкрафта в Чернобыле', auth_data)
-console.log(sended_query)
+// const sended_query = await SendQuestion('http://127.0.0.1:8011/user/questions/query/', 'Гитлер убил Стива из маинкрафта в Чернобыле', auth_data)
+// console.log(sended_query)

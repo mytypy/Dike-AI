@@ -9,8 +9,10 @@ class AppSettings(BaseSettings):
     
 class JWTSecret(BaseSettings):
     SECRET: str
+    REFRESH_SECRET: str
     ALGORITHM: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int
+    REFRESH_TOKEN_EXPIRE_MINUTES: int
     
     model_config = SettingsConfigDict(env_prefix="JWT_", extra='ignore', env_file='.env')
     

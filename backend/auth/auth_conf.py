@@ -5,6 +5,7 @@ from datetime import timedelta, datetime
 from models.settings import JWTSecret, BotSecret
 
 import json
+import uuid
 import hmac
 import hashlib
 import jwt
@@ -16,7 +17,7 @@ class UserAuth:
         self.jwt_secret = JWTSecret()
         self.bot_secret = BotSecret()
         
-    async def create_acess_token(self, user_id: int, expire_minutes: int = 120):
+    async def create_acess_token(self, user_id: int, expire_minutes: int = 10):
         expire = datetime.now() + timedelta(minutes=expire_minutes)
         
         payload = {
@@ -27,13 +28,27 @@ class UserAuth:
         
         return jwt.encode(payload=payload, key=self.jwt_secret.SECRET, algorithm=self.jwt_secret.ALGORITHM)
     
-    async def decode_token(self, token: str) -> dict[str, Any]:
+    async def create_refresh_token(self, user_id: int, expire_minutes: int = 3600):
+        expire = datetime.now() + timedelta(minutes=expire_minutes)
+        jti = str(uuid.uuid4())
+        
+        payload = {
+            "sub": str(user_id),
+            "type": "refresh",
+            "exp": expire,
+            "jti": jti,
+            "iat": datetime.now(),
+            }
+        
+        return jti, jwt.encode(payload=payload, key=self.jwt_secret.REFRESH_SECRET, algorithm=self.jwt_secret.ALGORITHM)
+    
+    async def decode_token(self, token: str, secret: str) -> dict[str, Any]:
         try:
-            token = jwt.decode(jwt=token, key=self.jwt_secret.SECRET, algorithms=self.jwt_secret.ALGORITHM)
+            token = jwt.decode(jwt=token, key=secret, algorithms=self.jwt_secret.ALGORITHM)
         except jwt.ExpiredSignatureError:
-            raise HTTPException(detail={'response': 'Токен истек'})
+            raise HTTPException(403, 'Токен истек')
         except jwt.InvalidTokenError:
-            raise HTTPException(detail={'response': 'Токен инвалид'})
+            raise HTTPException(403, 'Токен инвалид')
         
         return token
 
@@ -53,4 +68,4 @@ class UserAuth:
         if h.hexdigest() == vals['hash']:   
             return user_id
         
-        raise HTTPException(detail={'response': 'Telegram Access denied'})
+        raise HTTPException(detail={'response': 'Telegram Access denied'}, status_code=403)
