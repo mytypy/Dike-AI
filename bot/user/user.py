@@ -1,4 +1,5 @@
 import logging
+from aiogram.utils.chat_action import ChatActionSender
 from aiogram import Router, F
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
@@ -69,19 +70,21 @@ async def get_question(message: Message, state: FSMContext):
 async def summary(message: Message, state: FSMContext, data: dict):
     question = data['question']
     
-    result = await send_question(question=question, user_id=message.from_user.id)
+    async with ChatActionSender.typing(chat_id=message.chat.id, bot=message.bot):
+        
+        result = await send_question(question=question, user_id=message.from_user.id)
     
-    error = result.get('error')
-    logging.info(result)
-    
-    if error:
+        error = result.get('error')
+        logging.info(result)
+        
+        if error:
+            await message.answer(
+                text=error,
+                reply_markup=await fact_keyboard()
+            )
+            return
+        
         await message.answer(
-            text=error,
+            text=result.get('response', "Упс... Ошибка."),
             reply_markup=await fact_keyboard()
         )
-        return
-    
-    await message.answer(
-        text=result.get('response', "Упс... Ошибка."),
-        reply_markup=await fact_keyboard()
-    )

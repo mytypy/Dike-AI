@@ -179,3 +179,4 @@ settings.yaml
 .env.*
 !.env.example
 profile/
+node_modules

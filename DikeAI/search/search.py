@@ -19,7 +19,6 @@ async def search(state: State):
         
     headers = real_headers()
 
-
     wrapper = SearxSearchWrapper(searx_host='http://searxng:8080', headers=headers, k=8)
     tm_filt = state.query.time_range
     query = state.query.response
