@@ -79,3 +79,10 @@ class History(Model):
     __table_args__ = (
         UniqueConstraint('user_id', 'question_id', name='user_question_unique'),
     )
+
+
+class NewsTypes(Model):
+    __tablename__ = 'news_type'
+    
+    news_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)

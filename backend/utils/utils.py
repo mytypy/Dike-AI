@@ -25,7 +25,6 @@ async def is_refresh_token(request: Request, auth = Depends(UserAuth)):
     cookies = request.cookies
     
     refresh_token = cookies.get('refresh_token')
-    print(refresh_token)
     
     if not refresh_token:
         raise HTTPException(detail='Вы не передали RefreshToken!', status_code=403)
@@ -56,8 +55,9 @@ async def get_tokens(request: Request, user_id: int, auth: UserAuth):
         "refresh_token",
         refresh_token,
         httponly=True,
-        samesite="Lax",
-        secure=False
+        samesite="lax",
+        secure=False,
+        max_age=expire_refresh_minutes * 60
     )
     
     return response 
@@ -77,6 +77,7 @@ async def check_jti(request: Request, user_id: int, jti: str):
 async def set_jti(request: Request, user_id: int, jti: str, time_expire: int):
     redis: aioredis.Redis = request.app.state.redis
     key = f'{user_id}_jti'
-        
+    
+    await redis.delete(key)
     await redis.set(key, jti)
     await redis.expire(name=key, time=time_expire)

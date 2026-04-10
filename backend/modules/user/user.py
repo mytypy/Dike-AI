@@ -35,3 +35,10 @@ async def make_query(data: Query, auth = Depends(is_auth)):
     response = await send_question(question=data.query, user_id=user_id)
     
     return response
+
+
+@router.get('/statistic/')
+async def get_stats(auth = Depends(is_auth)):
+    user_id: int = int(auth.get('sub'))
+    
+    return 'Ok'

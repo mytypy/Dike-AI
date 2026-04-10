@@ -1,72 +1,66 @@
 import { createContext, useState, useEffect, useContext } from 'react';
-import { Auth } from '../requests/user';
+import { Auth,  HandShake, RefreshTokens } from '../requests/auth';
 import DownloadPage from '../pages/loadingpage';
 
 const UserContext = createContext(null);
 
 
 export function UserProvider({ children }) {
-  const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const url = import.meta.env.VITE_API_URL
 
+  const setLocalStoarge = (key, token) => {
+    localStorage.setItem(key, token)
+  }
 
-  const token = localStorage.getItem('accessToken')
-
-  if (token) {
-    const response_handshake = ''
-
-    if (response_handshake) {
-      setUser(null);
-      setIsLoading(false);
-      return
-
-    } else {
-      const refresh_response = ''
-
-      if (refresh_response) {
-        setLocalStoarge('acccessToken', refresh_response)
-        setUser(null);
-        setIsLoading(false);
-        return 
-      } else {
-        const response_auth = ''
-        setLocalStoarge('acccessToken', response_auth)
-        setUser(null);
-        setIsLoading(false);
-        return
-      }
-    }
+  const getFromLocalStoarge = (key) => {
+    return localStorage.getItem(key)
   }
 
   useEffect(() => {
     async function fetchUser() {
-      const localUser = localStorage.getItem('accessToken');
+      const token = getFromLocalStoarge('accessToken')
 
-      if (localUser) {
-        setUser(null);
-        setIsLoading(false);
-        return;
-      }
+      if (token) {
+        const response_handshake = await HandShake(token, url + '/auth/handshake/')
+        console.log('Response HandShake: ', response_handshake.response)
 
-      try {
-        const res = await fetch('');
-        // const data = await res.json();
-        setUser(null);
+        if (response_handshake.response === 'Ok') {
+          setIsLoading(false);
+          return
 
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setIsLoading(true);
+        } else {
+          const refresh_response = await RefreshTokens(url + '/auth/refresh/')
+          console.log('Refresh Response ', refresh_response.accessToken)
+
+          if (refresh_response.accessToken) {
+            setLocalStoarge('accessToken', refresh_response.accessToken)
+            setIsLoading(false);
+            return 
+          } 
+        }
+      } else {
+          const response_auth = await Auth('asdasd', url + '/auth/authorization/')
+
+          if (response_auth.accessToken) {
+            console.log(response_auth)
+            setLocalStoarge('accessToken', response_auth.accessToken)
+            setIsLoading(false);
+
+          } else {
+            console.log('Ошибка авториазции: ', response_auth.error)
+          }
+
+          return
       }
     }
 
     fetchUser();
   }, []);
 
-  // if (isLoading) return <DownloadPage />;
+  if (isLoading) return <DownloadPage />;
 
-  return <UserContext.Provider value={{ user }}>{children}</UserContext.Provider>;
+  return <UserContext.Provider value={{ getFromLocalStoarge, setLocalStoarge, url }}>{children}</UserContext.Provider>;
 }
 
 export const useUser = () => useContext(UserContext);

@@ -13,7 +13,7 @@ router = APIRouter(prefix='/auth', tags=['Работа с авторизацие
 
 
 @router.post('/handshake/')
-async def handshake(request: Request, auth = Depends(is_auth)):
+async def handshake(request: Request, auth = Depends(is_auth)):    
     return JSONResponse({'response': 'Ok'})
 
 

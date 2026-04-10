@@ -1,5 +1,5 @@
 import '../style.css'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import NavBar from '../components/NavBar/navbar'
 import TextForm from '../components/requestForm/reqForm'
 import Statistic from '../components/Statistic/statistic'
@@ -17,6 +17,10 @@ export default function Page() {
 
   const dismissSuccess = (prev) => setSuccess(!prev)
   const dismissError = (prev) => setError(!prev)
+
+  useEffect(() => {
+    
+  }, [])
   return (
     <>
       {/* Навигационная панель */}
