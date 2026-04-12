@@ -1,12 +1,13 @@
-# import asyncio
-# import sys
-# from pathlib import Path
+import asyncio
+import sys
+from pathlib import Path
 
 
-# BASE_DIR = Path(__file__).resolve().parent.parent
-# sys.path.append(str(BASE_DIR))
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.append(str(BASE_DIR))
 import asyncpg
 from models.settings import DatabaseSettings
+from constants.constants import QuestionType
 
 
 class Database:
@@ -31,13 +32,18 @@ class Database:
     async def set_data(self, user_id: int, facts: list[dict] | str, expert: str, user_question: str, verdict: str, confidence: float) -> None:
         async with self.pool.acquire() as connection:
             async with connection.transaction():
+                category_type = await self.get_enum_name(name=verdict)
+                
+                fetch_row = await connection.fetchrow('SELECT news_type.question_category_id FROM news_type WHERE news_type.name = $1', category_type)
+                category_type_id = fetch_row['question_category_id']
+                
                 question_id = await connection.fetchval( #  Метод fetchval возваращает id нового объекта
                     """
-                    INSERT INTO question(name, expert_response, question_category, confidence)
+                    INSERT INTO question(name, expert_response, question_category_id, confidence)
                     VALUES ($1, $2, $3, $4)
                     RETURNING question_id;
                     """,
-                    user_question, expert, verdict, confidence
+                    user_question, expert, category_type_id, confidence
                 )
                 
                 await connection.execute( # Закидываем запрос
@@ -58,8 +64,10 @@ class Database:
                     data
                     )
                     
-        return question_id
-                # Тут не нужен коммит, т.к transactions сам его сделает, если все ок
+        return question_id # Тут не нужен коммит, т.к transactions сам его сделает, если все ок
+    
+    async def get_enum_name(self, name: str):
+        return [i.name for i in QuestionType if i.value == name.upper()][0]
 
 
 database = Database()
@@ -67,23 +75,23 @@ database = Database()
 # async def main():
 
 #     await database.init_db()
+#     # await database.set_data(user_id=1124518724,
+#     #                   facts=[
+#     #                       {
+#     #                           'text': 'Круто, да?',
+#     #                           'link': 'https://t.me/mytypy'
+#     #                           },
+#     #                       {
+#     #                           'text': 'Круто?',
+#     #                           'link': 'https://t.me/mytypy'
+#     #                         }
+#     #                   ],
+#     #                   expert='ЭТО КРУТООООООООООООООООООО',
+#     #                   user_question='Что ты хочешь?',
+#     #                   verdict='ПРАВДА',
+#     #                   confidence=100.0
+#     #                   )
     
-#     await database.set_data(user_id=1124518724,
-#                       facts=[
-#                           {
-#                               'text': 'Круто, да?',
-#                               'link': 'https://t.me/mytypy'
-#                               },
-#                           {
-#                               'text': 'Круто?',
-#                               'link': 'https://t.me/mytypy'
-#                             }
-#                       ],
-#                       expert='ЭТО КРУТООООООООООООООООООО',
-#                       user_question='Что ты хочешь?',
-#                       verdict='ПРАВДА',
-#                       confidence=100.0
-#                       )
 
 
 # if __name__ == '__main__':

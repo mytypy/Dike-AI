@@ -10,6 +10,15 @@ from auth.auth_conf import UserAuth
 security = HTTPBearer()
 
 
+def re_type(stats: list):
+    response = dict()
+    
+    for name, count in stats:
+        response[name.value] = count
+    
+    return response
+
+
 async def is_auth(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security), auth = Depends(UserAuth)):
     access_token = credentials.credentials
 

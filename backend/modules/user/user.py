@@ -1,8 +1,10 @@
+import asyncio
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import APIRouter, Depends
-from utils.utils import is_auth
+from utils.utils import is_auth, re_type
 from db.config import get_db_session
-from my_requests.db.main import get_user_history, get_user_question_response, get_user_sources
+from my_requests.db.main import get_user_history, get_user_question_response, get_user_sources, get_user_stats
 from models.validators import Query
 from my_requests.server.main import send_question
 
@@ -38,7 +40,10 @@ async def make_query(data: Query, auth = Depends(is_auth)):
 
 
 @router.get('/statistic/')
-async def get_stats(auth = Depends(is_auth)):
+async def get_stats(auth = Depends(is_auth), session: AsyncSession = Depends(get_db_session)):
     user_id: int = int(auth.get('sub'))
+    stats = await get_user_stats(user_id=user_id, session=session)
     
-    return 'Ok'
+    response = await asyncio.to_thread(re_type, stats)
+    
+    return response

@@ -1,8 +1,18 @@
+import enum
 import asyncio
 import re
 from models.settings import AppSettings
 
 
+class QuestionType(enum.Enum):
+    TRUTH = 'ПРАВДА'
+    FAKE = 'ФЕЙК'
+    MISCONCEPTION = 'ЗАБЛУЖДЕНИЕ'
+    PARTIAL_TRUTH = 'ЧАСТИЧНАЯ ПРАВДА'
+    NO_DATA = 'НЕТ ДАННЫХ'
+    ERROR = 'ОШИБКА'
+    
+    
 MODEL_FOR_EXPERTING = 'Qwen/Qwen3-30B-A3B-Instruct-2507-FP8'
 MODEL_FOR_COLLECTING_DATA_FROM_SITES = MODEL_FOR_EXPERTING
 MODEL_FOR_PROMPT_ENGINEERING = MODEL_FOR_EXPERTING
