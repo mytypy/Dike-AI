@@ -1,4 +1,4 @@
-export default function NavBar() {
+export default function NavBar({sendForm}) {
     return (
       <header className="navbar">
         <div className="navbar-inner">
@@ -32,7 +32,7 @@ export default function NavBar() {
           </div>
 
           <div className="nav-actions">
-            <a className="btn-new-request" role="button">Отправить запрос</a>
+            <a className="btn-new-request" role="button" onClick={sendForm}>Отправить запрос</a>
             <img className="btn-avatar" src="https://hochu.ua/static/content/thumbs/780x468/a/55/xkyzqs---c736x441x0sx50s--623080802a86ae2fde561c931176855a.webp"/>
           </div>
         </div>

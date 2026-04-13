@@ -15,12 +15,15 @@ import QuestionTemplate from '../components/Question/question'
 import { capitalize } from '../utils/utils'
 
 
-export default function Page() {
-  const [filter, setFilter] = useState('Все')
-  const [isLoading, setLoading] = useState(false)
-  const [isError, setError] = useState(false)
-  const [isSuccess, setSuccess] = useState(false)
-  const [userData, setUserData] = useState({
+export default function Page() {  
+  const [ questionForm, setQuestionForm ] = useState({
+    'query': ''
+  })
+  const [ filter, setFilter ] = useState('Все')
+  const [ isLoading, setLoading ] = useState(false)
+  const [ isError, setError ] = useState(false)
+  const [ isSuccess, setSuccess ] = useState(false)
+  const [ userData, setUserData ] = useState({
       userStats: normalizeUserStats(null),
       userQuestions: [],
       categories: []
@@ -29,6 +32,17 @@ export default function Page() {
 
   const dismissSuccess = (prev) => setSuccess(!prev)
   const dismissError = (prev) => setError(!prev)
+
+  function formChange(event) {
+    setQuestionForm((prev) => ({
+    ...prev,
+    query: event.target.value
+    }))
+  }
+
+  function sendForm() {
+    console.log(questionForm)
+  }
 
   useEffect(() => {
     async function getInfo() {
@@ -57,11 +71,11 @@ export default function Page() {
   return (
     <>
       {/* Навигационная панель */}
-      <NavBar />
+      <NavBar sendForm={sendForm}/>
       {/* ── Главные компоненты ──────────────────────────────────────────── */}
       <main className="main">
         <div className="main-inner">
-          <TextForm />
+          <TextForm formText={questionForm} onChange={formChange} sendForm={sendForm}/>
           {/* Карточки с статистикой */}
           {userData.userStats && (
             <Statistic stats={userData.userStats}/>

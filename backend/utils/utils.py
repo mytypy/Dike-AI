@@ -14,7 +14,7 @@ def re_type(stats: list):
     response = dict()
     
     for name, count in stats:
-        response[name.value] = count
+        response[name.value.capitalize()] = count
     
     return response
 

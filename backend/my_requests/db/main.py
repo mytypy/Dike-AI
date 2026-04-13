@@ -21,7 +21,7 @@ async def get_user(user_id: int, session: AsyncSession) -> User:
 @db_errors_to_http
 async def get_user_history(user_id: int, session: AsyncSession):
     '''
-    select q.question_id, q.name, h.created_at AS asked_at, nt."name" , q.confidence, COUNT(s.source_id) AS source_ct
+    select q.expert_response, q.question_id, q.name, h.created_at AS asked_at, nt."name" , q.confidence, COUNT(s.source_id) AS source_ct
     FROM 
         question q 
     INNER JOIN 
@@ -74,7 +74,7 @@ async def get_user_history(user_id: int, session: AsyncSession):
 async def get_user_question_response(question_id: int, user_id: int, session: AsyncSession):
     """
     select 
- 	    q.expert_response, h.created_at as asked_at, nt."name" , q.confidence, COUNT(s.source_id) as source_ct
+ 	    q.expert_response, COUNT(s.source_id) as source_ct
     FROM 
         question q 
     INNER JOIN 
@@ -87,16 +87,10 @@ async def get_user_question_response(question_id: int, user_id: int, session: As
         h.user_id = :user_id AND
         q.question_id = :question_id
     GROUP BY 
-        h.created_at, 
-        nt."name" , 
-        q.confidence,
         q.expert_response
     """
     query = (
         select(Question.expert_response,
-               History.created_at.label('asked_at'),
-               NewsTypes.name.label('question_category'),
-               Question.confidence,
                func.count(Source.source_id).label('source_ct'))
         .join(NewsTypes, Question.question_category_id == NewsTypes.question_category_id)
         .join(History, Question.question_id == History.question_id)
@@ -105,10 +99,7 @@ async def get_user_question_response(question_id: int, user_id: int, session: As
                Question.question_id == question_id
                )
         .group_by(
-            History.created_at,
-            Question.expert_response,
-            NewsTypes.name,
-            Question.confidence
+            Question.expert_response
         )
         )
 
@@ -163,4 +154,23 @@ async def get_user_stats(user_id: int, session: AsyncSession):
     response = await session.execute(query)
     
     return response.all()
+
+
+async def get_questions_count(user_id: int, session: AsyncSession):
+    '''
+    select COUNT(q.question_id )
+    from history h
+        inner join question q using (question_id)
+
+    where h.user_id = :user_id
+    '''
+    query = (
+        select(func.count(Question.question_id).label('question_count'))
+        .join(History, History.question_id == Question.question_id)
+        .where(History.user_id == user_id)
+    )
+    
+    response = await session.execute(query)
+    
+    return response.one()
     

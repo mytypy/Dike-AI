@@ -42,7 +42,7 @@ app.add_middleware(
 
 @app.get('/categories/')
 async def get_categories(_ = Depends(is_auth)):
-    cat = [i.value for i in QuestionType]
+    cat = [i.value.capitalize() for i in QuestionType]
     
     return cat
 
