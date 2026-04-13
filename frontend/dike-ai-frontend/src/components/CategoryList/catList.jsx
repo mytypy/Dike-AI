@@ -1,13 +1,10 @@
-export default function CategoryList() {
+export default function CategoryList({categories, active, onClick}) {
     return (
         <div className="filter-tabs" role="tablist">
-            <a className="filter-tab filter-tab--active" href="#">Все</a>
-            <a className="filter-tab" href="#">Правда</a>
-            <a className="filter-tab" href="#">Ложь</a>
-            <a className="filter-tab" href="#">Заблуждение</a>
-            <a className="filter-tab" href="#">Частичная правда</a>
-            <a className="filter-tab" href="#">Нет данных</a>
-            <a className="filter-tab" href="#">Ошибка</a>
+            <a onClick={() => onClick('Все')} className={`filter-tab ${active === 'Все' ? "filter-tab--active": ''}`} href="#">Все</a>
+            {categories.map((data, index) => {
+                return <a onClick={() => onClick(data)} className={`filter-tab ${active === data ? "filter-tab--active": ''}`} key={index}>{data}</a>
+            })}
         </div>
     )
 }

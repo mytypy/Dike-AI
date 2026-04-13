@@ -1,7 +1,6 @@
 import axios from "axios";
 
-
-const ERROR_MESSAGE = 'Неопознаная ошибка. Обратитесь к админу'
+export const ERROR_MESSAGE = 'Неопознаная ошибка. Обратитесь к админу'
 
 export async function HandShake(access_token, auth_url) {
     const headers = {

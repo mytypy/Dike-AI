@@ -1,4 +1,4 @@
-export default function Statistic() {
+export default function Statistic({stats}) {
     return (
         <section className="stats-section">
             <div className="stats-header">
@@ -28,7 +28,7 @@ export default function Statistic() {
                     <polyline points="10,14 13,17 18,11" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
-                <span className="stat-card-number">2</span>
+                <span className="stat-card-number">{stats.stats['Правда']}</span>
                 <span className="stat-card-label">Правда</span>
               </div>
 
@@ -42,7 +42,7 @@ export default function Statistic() {
                     <line x1="17" y1="11" x2="11" y2="17" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </div>
-                <span className="stat-card-number">0</span>
+                <span className="stat-card-number">{stats.stats['Фейк']}</span>
                 <span className="stat-card-label">Фейк</span>
               </div>
 
@@ -56,7 +56,7 @@ export default function Statistic() {
                     <circle cx="14" cy="20" r="1" fill="#f59e0b" />
                   </svg>
                 </div>
-                <span className="stat-card-number">0</span>
+                <span className="stat-card-number">{stats.stats['Заблуждение']}</span>
                 <span className="stat-card-label">Заблуждение</span>
               </div>
 
@@ -70,7 +70,7 @@ export default function Statistic() {
                     <circle cx="14" cy="20" r="1" fill="#5796F5" />
                   </svg>
                 </div>
-                <span className="stat-card-number">0</span>
+                <span className="stat-card-number">{stats.stats['Частичная правда']}</span>
                 <span className="stat-card-label">Частичная правда</span>
               </div>
 
@@ -84,8 +84,8 @@ export default function Statistic() {
                     <path d="M14 14.5 Q13 16 14 18" stroke="#8b9bc8" strokeWidth="1.8" strokeLinecap="round" fill="none" />
                   </svg>
                 </div>
-                <span className="stat-card-number">0</span>
-                <span className="stat-card-label">Не известно</span>
+                <span className="stat-card-number">{stats.stats['Нет данных']}</span>
+                <span className="stat-card-label">Нет данных</span>
               </div>
 
               {/* ERROR */}
@@ -98,12 +98,12 @@ export default function Statistic() {
                     <circle cx="14" cy="18" r="1" fill="#EA61FF" />
                   </svg>
                 </div>
-                <span className="stat-card-number">0</span>
+                <span className="stat-card-number">{stats.stats['Ошибка']}</span>
                 <span className="stat-card-label">Ошибка</span>
               </div>
             </div>
 
-            <p className="stats-total">Всего запросов: <strong>2</strong></p>
+            <p className="stats-total">Всего запросов: <strong>{stats.question_count}</strong></p>
           </section>
     )
 }

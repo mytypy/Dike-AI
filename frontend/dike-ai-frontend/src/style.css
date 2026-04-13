@@ -580,7 +580,7 @@ body {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 1.2rem;
 }
 
 /* ── News item card ────────────────────────────────────── */
@@ -591,11 +591,27 @@ body {
   overflow: hidden;
   transition: border-color var(--t), box-shadow var(--t);
   box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  padding-bottom: 1.2rem;
+  position: relative;
 }
 
 .news-item:hover {
   border-color: rgba(87,150,245,0.2);
   box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+.news-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 1.25rem;
+  right: 1.25rem;
+  height: 1px;
+  background: linear-gradient(90deg, 
+    transparent 0%, 
+    var(--border) 10%, 
+    var(--border) 90%, 
+    transparent 100%);
 }
 
 .news-details { width: 100%; }
@@ -814,9 +830,18 @@ body {
    SOURCES PANEL
 ══════════════════════════════════════════════════════════ */
 .sources-panel {
-  padding: 0 1.25rem 1.25rem 1.25rem;
-  border-top: 1px solid var(--border);
+  padding: 1.2rem 1.25rem 1.25rem 1.25rem;
+  border-top: 2px solid var(--border);
   animation: fadeSlide 0.22s cubic-bezier(0.4,0,0.2,1) both;
+  margin-top: 1.2rem;
+}
+
+.excerpt--detail {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  padding: 0.6rem 0 0.9rem;
+  margin-bottom: 0.1rem;
 }
 
 @keyframes fadeSlide {
@@ -838,7 +863,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  counter-reset: fact;
+  padding-bottom: 1.5rem;
+  border-bottom: 2px dashed var(--border);
+  margin-bottom: 0;
 }
 
 .source-item {
@@ -846,7 +873,6 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   padding: 0.9rem 1rem 0.9rem 3rem;
-  counter-increment: fact;
   position: relative;
   transition: border-color var(--t);
 }
@@ -855,7 +881,7 @@ body {
 
 /* Fact number badge */
 .source-item::before {
-  content: counter(fact);
+  content: attr(data-source-number);
   position: absolute;
   left: 0.8rem;
   top: 0.85rem;
@@ -1472,4 +1498,106 @@ body {
 
 @media (max-width: 520px) {
   .toast { bottom: 1rem; right: 1rem; width: calc(100vw - 2rem); }
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   DETAIL INLINE SKELETON (shown inside <details> on expand)
+══════════════════════════════════════════════════════════ */
+.detail-skeleton {
+  padding: 1rem 1.25rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  border-top: 1px solid var(--border);
+  animation: fadeSlide 0.22s cubic-bezier(0.4,0,0.2,1) both;
+}
+
+.detail-skeleton-scanner {
+  position: relative;
+  height: 28px;
+  border-radius: var(--r-sm);
+  background: rgba(87,150,245,0.05);
+  border: 1px solid rgba(87,150,245,0.12);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  gap: 0.6rem;
+}
+
+.detail-skeleton-bar {
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(87,150,245,0.22),
+    rgba(234,97,255,0.14),
+    transparent
+  );
+  animation: scannerMove var(--skeleton-duration) cubic-bezier(0.4,0,0.6,1) infinite;
+}
+
+.detail-skeleton-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  position: relative;
+  z-index: 1;
+  animation: labelPulse 1.4s ease-in-out infinite;
+}
+
+.detail-skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.detail-skeleton-line {
+  height: 10px;
+  border-radius: 6px;
+  background: var(--surface-3);
+  position: relative;
+  overflow: hidden;
+}
+
+.detail-skeleton-line--wide   { width: 85%; }
+.detail-skeleton-line--medium { width: 65%; }
+.detail-skeleton-line--narrow { width: 45%; }
+
+.detail-skeleton-line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(87,150,245,0.12) 30%,
+    rgba(255,255,255,0.08) 50%,
+    rgba(87,150,245,0.12) 70%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer var(--skeleton-duration) ease-in-out infinite;
+}
+
+.detail-skeleton-line--wide::after   { animation-delay: 0.05s; }
+.detail-skeleton-line--medium::after { animation-delay: 0.12s; }
+.detail-skeleton-line--narrow::after { animation-delay: 0.19s; }
+
+.detail-skeleton-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+
+/* ── Empty sources message ── */
+.sources-empty {
+  padding: 0.9rem 0 0.5rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-style: italic;
 }
