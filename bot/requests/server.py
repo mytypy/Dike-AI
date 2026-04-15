@@ -8,7 +8,8 @@ async def send_question(question: str, user_id: int):
     base_url = app.SERVER_URL
     data = {
         'question': question,
-        'user_id': user_id
+        'user_id': user_id,
+        'from_out': 'bot'
     }
     
     try:

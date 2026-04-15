@@ -7,9 +7,7 @@ class SendData(BaseModel):
 
 
 class FromTaskComplete(BaseModel):
-    facts: list[str]
     expert: str
-    fact_ids: list[int]
     time_response: float | int
     user_id: int
 

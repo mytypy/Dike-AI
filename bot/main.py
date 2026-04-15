@@ -43,9 +43,23 @@ dp.include_router(main_router)
 
 @dp.message(CommandStart())
 async def start(message: Message):
-    msg = await message.answer(
-        text='Привет, я, Dike AI. Я умный агент',
-        reply_markup=await fact_keyboard()
+    await message.answer(
+        text='''
+Привет! Я Dike AI — мультиагентная система верификации медиаконтента 🌐
+Помогаю бороться с фейками и кликбейтом.
+
+### Как это работает:
+
+1. Быстрая проверка из чата
+Ты можешь обратиться ко мне из любого чата с помощью команды:
+@dikeAIbot <новость/факт>
+
+После этого ты получишь вердикт эксперта без источников.
+Чтобы посмотреть источники, нужно перейти в WEB-версию.
+
+2. Полный функционал в WEB-версии
+Ты можешь зайти в WEB-версию и опробовать все возможности приложения.
+'''
     )
 
 
@@ -59,31 +73,19 @@ async def send_message_to_user(data: SendData):
 
 @app.post('/send_data_from_complete_task/')
 async def send_msg_from_task_complete(data: FromTaskComplete):
-    indexing_facts: list[str] = data.facts
     expert: str = data.expert
-    fact_ids: list[int] = data.fact_ids
         
     await bot.send_message(
         chat_id=data.user_id,
-        text='--------- Источники данных ---------'
+        text='--------- Вердикт эксперта ---------'
     )
-    for fact_id in fact_ids:
-        chunked = await split_for_telegram(text=indexing_facts[fact_id - 1])
-        
-        for chunk in chunked:
-            await bot.send_message(chat_id=data.user_id, text=chunk)
-            await asyncio.sleep(0.3)
-        else:
-            await bot.send_message(chat_id=data.user_id, text='-'*70)
             
     await bot.send_message(
         chat_id=data.user_id,
-        text=f'''
-Вердикт эксперта:
-
-{expert}
-''', reply_markup=await fact_keyboard()
+        text=f'{expert}',
+        reply_markup=await fact_keyboard()
         )
+
     await bot.send_message(chat_id=data.user_id, text=f'Думал над ответом: {round(data.time_response, 2)} секунд')
 
 

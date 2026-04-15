@@ -6,6 +6,7 @@ from graph_st import graph
 from models.models import ExpertOpinion
 from constants.constants import SAFETY_MESSAGE
 from functions.redis.redis_con import redis
+from functions.dike_requests.bot_requests import send_response
 from db.requests import database
 
 
@@ -54,8 +55,16 @@ async def on_message(message: AbstractIncomingMessage):
                             expert=response['expert'], user_question=user_question,
                             verdict=response['verdict'], confidence=response['confidence'])
     
-    await redis.set(f"task:{json_msg['task_id']}_{user_id}", question_id)
-    await redis.expire(f"task:{json_msg['task_id']}_{user_id}", time=30)
+    if json_msg.get('from_out') == 'bot':
+        await send_response(data={'expert': response['expert'],
+                                  'time_response': response['time_response'],
+                                  'user_id': user_id
+                                  }, path='send_data_from_complete_task')
+        
+        await redis.delete(f"task:{json_msg['task_id']}_{user_id}")
+    else:
+        await redis.set(f"task:{json_msg['task_id']}_{user_id}", question_id)
+        await redis.expire(f"task:{json_msg['task_id']}_{user_id}", time=30)
     
     await message.ack()
     
