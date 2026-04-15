@@ -1,6 +1,7 @@
 import { ChevronIcon, GlobeIcon, ExternalIcon } from '../Icons/icons'
 import { styleTable } from '../../utils/constants'
 import { useState, useRef } from 'react'
+import { months } from '../../utils/constants'
 
 
 export default function QuestionTemplate({question_id, main_type, confidence, timestamp, question, onExpand, url}) {
@@ -9,6 +10,17 @@ export default function QuestionTemplate({question_id, main_type, confidence, ti
     const [detail, setDetail] = useState(null)
     
     const fetchedRef = useRef(false)
+
+    function getData() {
+      const date = new Date(timestamp)
+
+      const month = date.getMonth() + 1
+      const day = date.getDate()
+      const hours = date.getHours()
+      const minutes = date.getMinutes().toString().padStart(2, '0')
+
+      return `${day}-ого ${months[month]} в ${hours}:${minutes}`
+    }
 
     async function handleToggle(e) {
       const open = e.currentTarget.open
@@ -47,7 +59,7 @@ export default function QuestionTemplate({question_id, main_type, confidence, ti
                         <div className="summary-meta">
                           <span className={`verdict verdict--${styleTable[main_type][0]}`}>{main_type}</span>
                           <span className={`confidence confidence--${styleTable[main_type][0]}`}>Уверенность {confidence}%</span>
-                          <time className="timestamp">{timestamp}</time>
+                          <time className="timestamp">{getData()}</time>
                         </div>
                         <h3 className="headline">{question}</h3>
                       </div>

@@ -1,4 +1,4 @@
-export default function SkeletonRequest({loadingtype}) {
+export default function SkeletonRequest({loadingtype, curretQueryName}) {
     if (loadingtype === true) {
         return (
         <li id="new-item" className="news-item news-item--incoming news-item--loading">
@@ -6,7 +6,7 @@ export default function SkeletonRequest({loadingtype}) {
                 <div className="skeleton-question">
                     <span className="skeleton-question-label">Проверка новости/факта&hellip;</span>
                     <p className="skeleton-question-text">
-                        Алексей Зомбальный умер?
+                        {curretQueryName}
                     </p>
                 </div>
                 <div className="skeleton-header">

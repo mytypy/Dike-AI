@@ -47,7 +47,7 @@ async def get_categories(_ = Depends(is_auth)):
     return cat
 
 
-@app.get('/status/{task_id}')
+@app.get('/status/{task_id}/')
 async def check_task(task_id: str, auth = Depends(is_auth)):
     redis: aioredis.Redis = await app.state.redis
     status = await redis.get(f'task:{task_id}_{auth.get('sub')}')

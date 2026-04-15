@@ -8,7 +8,8 @@ import SkeletonRequest from '../components/Skeleton/skelet'
 import { SuccessNotflication, ErrorNotfilcation } from '../components/Notflications/notflications'
 import { Footer } from '../components/Footer/footer'
 import { useUser } from '../provider/userprovider'
-import { getUserStats, getUserQuestions, getCategories, getQuestionDetail } from '../requests/user'
+import { getUserStats, getUserQuestions, getCategories, getQuestionDetail, sendQuery, taskCheck } from '../requests/user'
+import { getUserStatsDa } from '../requests/userNew'
 import { normalizeUserStats } from '../utils/utils'
 import { defaultCategories } from '../utils/constants'
 import QuestionTemplate from '../components/Question/question'
@@ -21,17 +22,23 @@ export default function Page() {
   })
   const [ filter, setFilter ] = useState('Все')
   const [ isLoading, setLoading ] = useState(false)
-  const [ isError, setError ] = useState(false)
-  const [ isSuccess, setSuccess ] = useState(false)
+  const [ taskId, setTaskId ] = useState(() => {
+    return localStorage.getItem('taskId')
+  })
+  const [ currentQuery, setCurrentQuery ] = useState(() => {
+    return localStorage.getItem('currentTaskName')
+  })
+
+  const [ isError, setError ] = useState({})
+  const [ isSuccess, setSuccess ] = useState({})
   const [ userData, setUserData ] = useState({
       userStats: normalizeUserStats(null),
       userQuestions: [],
       categories: []
     })
   const { user, url } = useUser()
-
-  const dismissSuccess = (prev) => setSuccess(!prev)
-  const dismissError = (prev) => setError(!prev)
+  const dismissSuccess = () => setSuccess({})
+  const dismissError = () => setError({})
 
   function formChange(event) {
     setQuestionForm((prev) => ({
@@ -40,9 +47,52 @@ export default function Page() {
     }))
   }
 
-  function sendForm() {
-    console.log(questionForm)
+  async function sendForm() {
+    if (questionForm.query.length < 10) {
+      setError({
+        'title': 'Недостаточная длина',
+        'message': 'Минимальная длина запроса -> 10 символов',
+        'id': Date.now()
+      })
+      return
+    }
+
+    setCurrentQuery(questionForm.query)
+    setQuestionForm({'query': ''})
+    const response = await sendQuery(user.token, url + '/user/questions/query/', questionForm.query)
+    setLoading(true)
+
+    if (response?.task_id) {
+      setTaskId(response.task_id)
+
+      setSuccess({
+        'title': 'Успех запроса',
+        'message': response.response,
+        'id': Date.now()
+      })
+    } else {
+      setError({
+        'title': 'Ошибка запроса',
+        'message': response.error,
+        'id': Date.now()
+      })
+    }
   }
+  useEffect(() => {
+    if (taskId) {
+      localStorage.setItem('taskId', taskId)
+    } else {
+      localStorage.removeItem('taskId')
+    }
+  }, [taskId])
+
+  useEffect(() => {
+    if (currentQuery) {
+      localStorage.setItem('currentTaskName', currentQuery)
+    } else {
+      localStorage.removeItem('currentTaskName')
+    }
+  }, [currentQuery])
 
   useEffect(() => {
     async function getInfo() {
@@ -68,6 +118,68 @@ export default function Page() {
     
     getInfo()
   }, [])
+
+  useEffect(() => {
+  if (!taskId) return
+
+  let isActive = true
+
+  async function poll() {
+    try {
+      if (isLoading === false) {
+        setLoading(true)
+      }
+      const result = await taskCheck(user.token, url + `/status/${taskId}/`)
+      if ((result?.status !== 'processing') & (typeof result?.status === 'string')) {
+        const detail = await getQuestionDetail(user.token, url + `/user/questions/${result.status}/`)
+        setUserData((prev) => ({
+          ...prev,
+          userStats: {
+            ...prev.userStats,
+            question_count: prev.userStats.question_count + 1
+          },
+          userQuestions: [detail, ...prev.userQuestions]
+        }))
+
+        setSuccess({
+          id: Date.now(),
+          title: 'Готово',
+          message: 'Ваш запрос выполнен'
+        })
+        setLoading(false)
+        
+        setCurrentQuery(null)
+        setTaskId(null)
+        return 
+
+      } else if (result?.status === null) {
+        setCurrentQuery(null)
+        setTaskId(null)
+        return
+      }
+    } catch (err) {
+      if (!isActive) return
+
+      setError({
+        id: Date.now(),
+        title: 'Ошибка',
+        message: 'Ошибка при получении результата'
+      })
+      
+      setCurrentQuery(null)
+      setTaskId(null)
+      return
+    }
+    setTimeout(poll, 10000)
+  }
+
+  poll()
+
+  return () => {
+    isActive = false
+  }
+  }, [taskId, user.token, url])
+
   return (
     <>
       {/* Навигационная панель */}
@@ -94,7 +206,7 @@ export default function Page() {
 
             <ul className="news-feed" role="list">
               
-              <SkeletonRequest loadingtype={isLoading} />
+              <SkeletonRequest loadingtype={isLoading} curretQueryName={currentQuery}/>
 
               {/* ── Пример новости ── */}
               <li className="news-item">
@@ -103,6 +215,7 @@ export default function Page() {
 
                   if (filter === 'Все'){
                     return <QuestionTemplate
+                    key={data.question_id}
                   question_id={data.question_id}
                     confidence={data.confidence}
                      timestamp={data.asked_at}
@@ -114,6 +227,7 @@ export default function Page() {
                            url={url}/>
                   } else if (filter === main_type) {
                     return <QuestionTemplate
+                    key={data.question_id}
                   question_id={data.question_id}
                     confidence={data.confidence}
                      timestamp={data.asked_at}
@@ -135,8 +249,8 @@ export default function Page() {
       <Footer />
 
       {/* ── Уведомления ───────────────────────────── */}
-      <SuccessNotflication success={isSuccess} dismissSuccess={dismissSuccess}/>
-      <ErrorNotfilcation error={isError} dismissError={dismissError}/>
+      <SuccessNotflication success={isSuccess} dismissSuccess={dismissSuccess} key={isSuccess.id}/>
+      <ErrorNotfilcation error={isError} dismissError={dismissError} key={isError.id}/>
     </>
   )
 }

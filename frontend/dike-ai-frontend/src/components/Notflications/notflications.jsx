@@ -1,5 +1,5 @@
 export const SuccessNotflication = ({success, dismissSuccess}) => {
-    if (typeof success === 'object') {
+    if (success?.title) {
         return (
         <div className="toast toast--success toast--visible" role="status" aria-live="polite">
           <div className="toast-icon-wrap">
@@ -18,7 +18,7 @@ export const SuccessNotflication = ({success, dismissSuccess}) => {
 }
 
 export const ErrorNotfilcation = ({error, dismissError}) => {
-    if (typeof error === 'object') {
+    if (error?.title) {
         return (
         <div className="toast toast--error toast--visible" role="alert" aria-live="assertive">
           <div className="toast-icon-wrap">

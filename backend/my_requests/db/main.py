@@ -74,7 +74,7 @@ async def get_user_history(user_id: int, session: AsyncSession):
 async def get_user_question_response(question_id: int, user_id: int, session: AsyncSession):
     """
     select 
- 	    q.expert_response, COUNT(s.source_id) as source_ct
+ 	    q.expert_response, q.name, h.created_at as asked_at, q.confidence, nt.name as question_category, COUNT(s.source_id) as source_ct
     FROM 
         question q 
     INNER JOIN 
@@ -88,9 +88,19 @@ async def get_user_question_response(question_id: int, user_id: int, session: As
         q.question_id = :question_id
     GROUP BY 
         q.expert_response
+        q.name,
+        h.created_at,
+        q.confidence,
+        nt.name
     """
     query = (
-        select(Question.expert_response,
+        select(
+               Question.question_id,
+               Question.expert_response,
+               Question.name,
+               History.created_at.label('asked_at'),
+               Question.confidence,
+               NewsTypes.name.label('question_category'),
                func.count(Source.source_id).label('source_ct'))
         .join(NewsTypes, Question.question_category_id == NewsTypes.question_category_id)
         .join(History, Question.question_id == History.question_id)
@@ -99,7 +109,12 @@ async def get_user_question_response(question_id: int, user_id: int, session: As
                Question.question_id == question_id
                )
         .group_by(
-            Question.expert_response
+            Question.question_id,
+            Question.expert_response,
+            Question.name,
+            History.created_at,
+            Question.confidence,
+            NewsTypes.name
         )
         )
 
@@ -126,6 +141,7 @@ async def get_user_sources(question_id: int, session: AsyncSession):
     return response.mappings().all()
 
 
+@db_errors_to_http
 async def get_user_stats(user_id: int, session: AsyncSession):
     '''
     select nt."name", COUNT(q.question_id) FILTER (WHERE h.user_id = :user_id) AS question_count
@@ -156,6 +172,7 @@ async def get_user_stats(user_id: int, session: AsyncSession):
     return response.all()
 
 
+@db_errors_to_http
 async def get_questions_count(user_id: int, session: AsyncSession):
     '''
     select COUNT(q.question_id )
