@@ -2,6 +2,12 @@ export default function TextForm({formText, onChange, sendForm}) {
     return (
           <section className="claim-box">
             <textarea
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault()
+                sendForm()
+              }
+              }}
               onChange={onChange}
               value={formText.query}
               className="claim-textarea"

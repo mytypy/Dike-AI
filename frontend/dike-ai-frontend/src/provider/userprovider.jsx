@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect, useContext } from 'react';
-import { Auth, HandShake, RefreshTokens } from '../requests/auth';
+import { Auth, HandShake } from '../requests/auth';
 import DownloadPage from '../pages/loadingpage';
 
 
@@ -44,22 +44,11 @@ export function UserProvider({ children }) {
 
       // 1. если токен есть → проверяем его
       if (token) {
-        const handshake = await HandShake(token, url + '/auth/handshake/');
+        const handshake = await HandShake('/auth/handshake/');
         console.log('Ответ от HandShake: ', handshake)
 
         if (handshake?.response === 'Ok') {
           setUser({ token });
-          setIsAuthChecked(true);
-          return;
-        }
-
-        // 2. пробуем refresh
-        const refresh = await RefreshTokens(url + '/auth/refresh/');
-        console.log('Ответ от Refresh: ', refresh)
-
-        if (refresh?.accessToken) {
-          setToken('accessToken', refresh.accessToken);
-          setUser({ token: refresh.accessToken });
           setIsAuthChecked(true);
           return;
         }
@@ -73,7 +62,7 @@ export function UserProvider({ children }) {
       }
 
       // 4. если токена нет → логинимся
-      const auth = await Auth('asdasd', url + '/auth/authorization/');
+      const auth = await Auth('/auth/authorization/', 'qwdqwdqwdqwdqwd');
       console.log('Результат логина: ')
 
       if (auth?.accessToken) {

@@ -4,7 +4,7 @@ import { useState, useRef } from 'react'
 import { months } from '../../utils/constants'
 
 
-export default function QuestionTemplate({question_id, main_type, confidence, timestamp, question, onExpand, url}) {
+export default function QuestionTemplate({question_id, main_type, confidence, timestamp, question, onExpand}) {
     const [isLoading, setIsLoading] = useState(false)
     const [isOpen, setIsOpen] = useState(false)
     const [detail, setDetail] = useState(null)
@@ -37,7 +37,7 @@ export default function QuestionTemplate({question_id, main_type, confidence, ti
       setIsLoading(true)
 
       try {
-        const data = await onExpand(question_id, url + `/user/questions/${question_id}/`)
+        const data = await onExpand(`/user/questions/${question_id}/`)
         setDetail(data)
       } catch {
         setDetail({ expert_response: 'Ошибка загрузки', sources: [] })

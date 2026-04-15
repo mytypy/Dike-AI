@@ -1,133 +1,24 @@
-import axios from "axios"
-import { ERROR_MESSAGE } from "../utils/constants"
+import { request } from "./mainRequest"
 
 
-export async function getUserStats(token, url) {
-    const headers = {
-        'Authorization': `Bearer ${token}`
-    }
-    
-    try {
-        const response = await axios.get(url, {
-            headers: headers
-        }, {
-            withCredentials: true
-        })
+export const getUserStats = async (url) =>
+  request({ method: "get", url })
 
-        return response.data
+export const getUserQuestions = async (url) =>
+  request({ method: "get", url })
 
-    } catch (error) {
-        console.log(error)
+export const getCategories = async (url) =>
+  request({ method: "get", url })
 
-        return {'error': ERROR_MESSAGE}
-    }
-}
+export const getQuestionDetail = async (url) =>
+  request({ method: "get", url })
 
+export const sendQuery = async (url, query) =>
+  request({
+    method: "post",
+    url,
+    data: { query }
+  })
 
-export async function getUserQuestions(token, url) {
-    const headers = {
-        'Authorization': `Bearer ${token}`
-    }
-    
-    try {
-        const response = await axios.get(url, {
-            headers: headers
-        }, {
-            withCredentials: true
-        })
-
-        return response.data
-
-    } catch (error) {
-        console.log(error)
-
-        return {'error': ERROR_MESSAGE}
-    }
-}
-
-
-export async function getCategories(token, url) {
-    const headers = {
-        'Authorization': `Bearer ${token}`
-    }
-    
-    try {
-        const response = await axios.get(url, {
-            headers: headers
-        }, {
-            withCredentials: true
-        })
-
-        return response.data
-
-    } catch (error) {
-        console.log(error)
-
-        return {'error': ERROR_MESSAGE}
-    }
-}
-
-
-export async function getQuestionDetail(token, url) {
-    const headers = {
-        'Authorization': `Bearer ${token}`
-    }
-    
-    try {
-        const response = await axios.get(url, {
-            headers: headers
-        }, {
-            withCredentials: true
-        })
-
-        return response.data
-
-    } catch (error) {
-        console.log(error)
-        return {'error': ERROR_MESSAGE}
-    }
-}
-
-
-export async function sendQuery(token, url, query) {
-    const headers = {
-        'Authorization': `Bearer ${token}`
-    }
-
-    try {
-        const response = await axios.post(url, {
-            'query': query
-        }, 
-        {
-            headers: headers,
-            withCredentials: true
-        })
-
-        return response.data
-
-    } catch (error) {
-        console.log(error)
-        return {'error': ERROR_MESSAGE}
-    }
-}
-
-
-export async function taskCheck(token, url) {
-    const headers = {
-        'Authorization': `Bearer ${token}`
-    }
-    
-    try {
-        const response = await axios.get(url, {
-            headers: headers
-        }, {
-            withCredentials: true
-        })
-
-        return response.data
-
-    } catch (error) {
-        console.log(error)
-        return {'error': ERROR_MESSAGE}
-    }
-}
+export const taskCheck = async (url) =>
+  request({ method: "get", url })

@@ -9,7 +9,6 @@ import { SuccessNotflication, ErrorNotfilcation } from '../components/Notflicati
 import { Footer } from '../components/Footer/footer'
 import { useUser } from '../provider/userprovider'
 import { getUserStats, getUserQuestions, getCategories, getQuestionDetail, sendQuery, taskCheck } from '../requests/user'
-import { getUserStatsDa } from '../requests/userNew'
 import { normalizeUserStats } from '../utils/utils'
 import { defaultCategories } from '../utils/constants'
 import QuestionTemplate from '../components/Question/question'
@@ -28,7 +27,7 @@ export default function Page() {
   const [ currentQuery, setCurrentQuery ] = useState(() => {
     return localStorage.getItem('currentTaskName')
   })
-
+  const [ search, setSearch ] = useState('')
   const [ isError, setError ] = useState({})
   const [ isSuccess, setSuccess ] = useState({})
   const [ userData, setUserData ] = useState({
@@ -59,7 +58,7 @@ export default function Page() {
 
     setCurrentQuery(questionForm.query)
     setQuestionForm({'query': ''})
-    const response = await sendQuery(user.token, url + '/user/questions/query/', questionForm.query)
+    const response = await sendQuery('/user/questions/query/', questionForm.query)
     setLoading(true)
 
     if (response?.task_id) {
@@ -97,9 +96,9 @@ export default function Page() {
   useEffect(() => {
     async function getInfo() {
       try {
-        const RawUserStats = await getUserStats(user.token, url + '/user/statistic/')
-        const RawUserQuestions = await getUserQuestions(user.token, url + '/user/questions/')
-        const RawCategories = await getCategories(user.token, url + '/categories/')
+        const RawUserStats = await getUserStats('/user/statistic/')
+        const RawUserQuestions = await getUserQuestions('/user/questions/')
+        const RawCategories = await getCategories('/categories/')
 
         const userQuestions = RawUserQuestions ?? [];
         const userStats = normalizeUserStats(RawUserStats)
@@ -129,16 +128,16 @@ export default function Page() {
       if (isLoading === false) {
         setLoading(true)
       }
-      const result = await taskCheck(user.token, url + `/status/${taskId}/`)
+      const result = await taskCheck(`/status/${taskId}/`)
       if ((result?.status !== 'processing') & (typeof result?.status === 'string')) {
-        const detail = await getQuestionDetail(user.token, url + `/user/questions/${result.status}/`)
+        const detail = await getQuestionDetail(`/user/questions/${result.status}/`)
         setUserData((prev) => ({
           ...prev,
           userStats: {
             ...prev.userStats,
             question_count: prev.userStats.question_count + 1
           },
-          userQuestions: [detail, ...prev.userQuestions]
+          userQuestions: [detail, ...(prev.userQuestions || [])]
         }))
 
         setSuccess({
@@ -183,7 +182,7 @@ export default function Page() {
   return (
     <>
       {/* Навигационная панель */}
-      <NavBar sendForm={sendForm}/>
+      <NavBar sendForm={sendForm} setSearch={setSearch} search={search}/>
       {/* ── Главные компоненты ──────────────────────────────────────────── */}
       <main className="main">
         <div className="main-inner">
@@ -214,7 +213,7 @@ export default function Page() {
                   const main_type = capitalize(data.question_category)
 
                   if (filter === 'Все'){
-                    return <QuestionTemplate
+                    return data.name.includes(search) ? <QuestionTemplate
                     key={data.question_id}
                   question_id={data.question_id}
                     confidence={data.confidence}
@@ -222,11 +221,11 @@ export default function Page() {
                       question={data.name}
                        expert_response={data.expert_response}
                         sources={data.sources}
-                         onExpand={(id, url) => getQuestionDetail(user?.token, url, id)}
+                         onExpand={(url) => getQuestionDetail(url)}
                           main_type={main_type}
-                           url={url}/>
+                           url={url}/> : null
                   } else if (filter === main_type) {
-                    return <QuestionTemplate
+                    return data.name.includes(search) ? <QuestionTemplate
                     key={data.question_id}
                   question_id={data.question_id}
                     confidence={data.confidence}
@@ -234,9 +233,9 @@ export default function Page() {
                       question={data.name}
                        expert_response={data.expert_response}
                         sources={data.sources}
-                         onExpand={(id, url) => getQuestionDetail(user?.token, url, id)}
+                         onExpand={(url) => getQuestionDetail(url)}
                           main_type={main_type}
-                           url={url}/>
+                           url={url}/> : null
                   }
                 })}
               </li>

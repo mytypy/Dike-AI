@@ -1,4 +1,4 @@
-export default function NavBar({sendForm}) {
+export default function NavBar({sendForm, setSearch, search}) {
     return (
       <header className="navbar">
         <div className="navbar-inner">
@@ -28,7 +28,7 @@ export default function NavBar({sendForm}) {
               <circle cx="7" cy="7" r="5" stroke="#8b9bc8" strokeWidth="1.5" />
               <line x1="10.5" y1="10.5" x2="14" y2="14" stroke="#8b9bc8" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
-            <input className="nav-search-input" type="text" placeholder="Поиск по вашим новостям..."/>
+            <input onChange={(e) => setSearch(e.target.value)} className="nav-search-input" type="text" placeholder="Поиск по вашим новостям..." value={search}/>
           </div>
 
           <div className="nav-actions">
