@@ -2,10 +2,10 @@ from aiohttp import ClientSession
 from constants.constants import SETTINGS
 
 
-async def send_action_to_user(message: str, user_id: int):
+async def send_action_to_user(message: str, inline_id: str):
     data = {
         'message': message,
-        'user_id': user_id
+        'inline_id': inline_id
     }
     bot_url = SETTINGS.BOT_URL
     

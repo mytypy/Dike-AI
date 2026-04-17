@@ -2,7 +2,7 @@ from pydantic import BaseModel
 
 
 class SendData(BaseModel):
-    user_id: int
+    inline_id: int
     message: str
 
 

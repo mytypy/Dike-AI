@@ -37,3 +37,10 @@ class RedisSettings(BaseSettings):
     PORT: int
     
     model_config = SettingsConfigDict(env_prefix='REDIS_', env_file='.env', extra='ignore')
+    
+
+class SearXNGSettings(BaseSettings):
+    HOST: str
+    PORT: int
+    
+    model_config = SettingsConfigDict(env_prefix='SEARXNG_', env_file='.env', extra='ignore')

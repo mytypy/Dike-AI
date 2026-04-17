@@ -64,8 +64,8 @@ async def start(message: Message):
 
 @app.post('/send_action/')
 async def send_message_to_user(data: SendData):
-    await bot.send_message(
-        chat_id=data.user_id,
+    await bot.edit_message_text(
+        inline_message_id=data.inline_id,
         text=data.message
     )
 

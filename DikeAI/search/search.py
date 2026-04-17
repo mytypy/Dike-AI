@@ -14,13 +14,15 @@ from langchain_community.utilities import SearxSearchWrapper
 from functions.blacklist.blacklist import blacklist_filter
 from functions.functions import concat_sites_names
 from models.models import State
+from models.settings import SearXNGSettings
 from constants.constants import CORE_SITES, POOL_SITES
 
 
 async def search(state: State):            
     headers = real_headers()
+    settings = SearXNGSettings()
 
-    wrapper = SearxSearchWrapper(searx_host='http://searxng:8080', headers=headers, k=10)
+    wrapper = SearxSearchWrapper(searx_host=f'http://{settings.HOST}:{settings.PORT}', headers=headers, k=10)
     tm_filt = state.query.time_range
     query = state.query.response
     
