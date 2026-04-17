@@ -37,7 +37,7 @@ async def run_agents(question: str, user_id: int):
                     'time_response': time_response, 'user_id': user_id,
                     'verdict': expert.verdict, 'confidence': expert.confidence}
 
-        return {'error': SAFETY_MESSAGE, 'verdict': 'ОШИБКА', 'time_response': time_response, 'confidence': 100.0, 'facts': [], 'user_id': user_id}
+        return {'expert': SAFETY_MESSAGE, 'verdict': 'ОШИБКА', 'time_response': time_response, 'confidence': 100.0, 'facts': [], 'user_id': user_id}
     
 
 async def on_message(message: AbstractIncomingMessage):
@@ -58,7 +58,7 @@ async def on_message(message: AbstractIncomingMessage):
     if json_msg.get('from_out') == 'bot':
         await send_response(data={'expert': response['expert'],
                                   'time_response': response['time_response'],
-                                  'user_id': user_id
+                                  'inline_id': json_msg.get('inline_id')
                                   }, path='send_data_from_complete_task')
         
         await redis.delete(f"task:{json_msg['task_id']}_{user_id}")

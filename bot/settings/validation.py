@@ -9,11 +9,4 @@ class SendData(BaseModel):
 class FromTaskComplete(BaseModel):
     expert: str
     time_response: float | int
-    user_id: int
-
-
-class FromTaskError(BaseModel):
-    error: str
-    dev: str
-    time_response: float | int
-    user_id: int
+    inline_id: str

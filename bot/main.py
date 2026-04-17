@@ -7,8 +7,7 @@ from aiogram import Dispatcher, Bot
 from aiogram.types import Message
 from aiogram.filters.command import CommandStart
 from settings.settings import BotSettings
-from settings.validation import SendData, FromTaskComplete, FromTaskError
-from keyboard.kb import fact_keyboard
+from settings.validation import SendData, FromTaskComplete
 from main_router import router as main_router
 
 
@@ -74,26 +73,8 @@ async def send_message_to_user(data: SendData):
 @app.post('/send_data_from_complete_task/')
 async def send_msg_from_task_complete(data: FromTaskComplete):
     expert: str = data.expert
-        
-    await bot.send_message(
-        chat_id=data.user_id,
-        text='--------- Вердикт эксперта ---------'
-    )
             
-    await bot.send_message(
-        chat_id=data.user_id,
-        text=f'{expert}',
-        reply_markup=await fact_keyboard()
+    await bot.edit_message_text(
+        inline_message_id=data.inline_id,
+        text=f'{expert}\n\nДумал над ответом: {round(data.time_response, 2)} секунд'
         )
-
-    await bot.send_message(chat_id=data.user_id, text=f'Думал над ответом: {round(data.time_response, 2)} секунд')
-
-
-@app.post('/send_data_from_error_task/')
-async def send_msg_from_task_complete(data: FromTaskError):
-    await bot.send_message(
-        chat_id=data.user_id,
-        text=data.error
-    )
-    logging.error(data.dev)
-    await bot.send_message(chat_id=data.user_id, text=f'Думал над ответом: {round(data.time_response, 2)} секунд')
