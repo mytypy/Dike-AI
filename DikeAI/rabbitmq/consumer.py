@@ -43,11 +43,11 @@ async def run_agents(question: str, user_id: int):
 async def on_message(message: AbstractIncomingMessage):
     decode_msg = message.body
     json_msg = json.loads(decode_msg)
-    
     user_id = int(json_msg.get('user_id'))
     user_question = json_msg.get('question')
     
     logging.info(f'Сообщение пользователя с id: {user_id}\n{user_question}')
+    
     response = await run_agents(question=user_question, user_id=user_id)
     await database.init_db()
     
@@ -55,6 +55,7 @@ async def on_message(message: AbstractIncomingMessage):
                             expert=response['expert'], user_question=user_question,
                             verdict=response['verdict'], confidence=response['confidence'])
     
+    logging.info(f'ОТВЕТИЛ ЗА: {response['time_response']}')
     if json_msg.get('from_out') == 'bot':
         await send_response(data={'expert': response['expert'],
                                   'time_response': response['time_response'],
@@ -63,6 +64,7 @@ async def on_message(message: AbstractIncomingMessage):
         
         await redis.delete(f"task:{json_msg['task_id']}_{user_id}")
     else:
+        
         await redis.set(f"task:{json_msg['task_id']}_{user_id}", question_id)
         await redis.expire(f"task:{json_msg['task_id']}_{user_id}", time=30)
     

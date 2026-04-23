@@ -31,6 +31,7 @@ async def search(state: State):
         "categories": state.query.question_type,
         "num_results": 10
     }
+    
     standard = search_kw.copy()
     
     if tm_filt != "none":
@@ -50,10 +51,8 @@ async def search(state: State):
         logging.info(f'Будем искать в белых новости списках. Параметры: {search_kw}')
         
         results = await asyncio.to_thread(wrapper.results, **search_kw)
-        
-        results = blacklist_filter(results)
-        
-        if len(results) == 0:
+
+        if len(results) != 0:
             logging.info('Получен ответ от мета-поисковика в белых списках')
             
             return {'search_data': results, 'counter': 0, 'is_info_from_white_list': True}

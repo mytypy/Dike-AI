@@ -55,18 +55,19 @@ class ExpertOpinion(BaseModel):
     
 
 class State(BaseModel):
-    start_query: str
-    user_id: int
-    safety_result: Optional[SafetyOutput] = None
-    counter: int = 0
-    query: Optional[ResponseQuestionOutput] = None
-    search_data: List[dict] = Field(default_factory=list)
-    is_info_from_white_list: bool = Field(default=False)
-    validated_titles: Optional[ResultsOutput] = None
-    news: List[dict] = Field(default_factory=list)
-    from_parse_news: List[dict] = Field(default_factory=list)
-    from_exctractor: List[ContentAnalysis] = Field(default_factory=list)
-    facts_for_user: List[dict[str, str, str]] = Field(default_factory=list)
+    start_query: str = Field(description='Стартовый вопрос пользователя')
+    user_id: int = Field(description='Telegram user_id')
+    safety_result: Optional[SafetyOutput] = Field(default_factory=None, description='Результат модерации')
+    counter: int = Field(default=0, description='Счетчик в роутерах')
+    query: Optional[ResponseQuestionOutput] = Field(default_factory=None, description='Ответ Prompt engineer')
+    search_data: List[dict] = Field(default_factory=list, description='Данные с поисковика')
+    is_info_from_white_list: bool = Field(default=False, description='Получена ли информация из белых списков')
+    validated_titles: Optional[ResultsOutput] = Field(default_factory=None, description='Новости, которые прошли проверку')
+    news: List[dict] = Field(default_factory=list, description='Отпаршеные новости')
+    from_parse_news: List[dict] = Field(default_factory=list, description='Отпаршеные новости')
+    from_exctractor: List[ContentAnalysis] = Field(default_factory=list, description='Анализ постов')
+    facts_for_user: List[dict[str, str, str]] = Field(default_factory=list, description='Факты для пользователя')
     expert_opinion: ExpertOpinion = Field(
-    default_factory=lambda: ExpertOpinion(response="", facts_ids=[], verdict='ФЕЙК', confidence=0.0)
+    default_factory=lambda: ExpertOpinion(response="", facts_ids=[], verdict='ФЕЙК', confidence=0.0),
+    description='Ответ эксперта'
 )

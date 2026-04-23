@@ -79,7 +79,6 @@ async def parse_news(state: State):
     # await send_action_to_user(message=f'Начинаю собирать факты из сайтов.', user_id=state.user_id)
     
     for i in state.news:
-        print(i)
         text = i['text']
         logging.info(f'Подготовка задачи для статьи: {i["title"]}')
         tasks.append(make_chunks_and_go_model(agent=agent, text=text, title=i['title'], link=i['link']))
