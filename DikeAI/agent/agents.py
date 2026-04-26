@@ -31,7 +31,7 @@ from agent.agent import Agent
 from agent.error import ai_retryies
 
 
-async def finaly_expert(state: State):    
+async def agent_expert(state: State):    
     agent = Agent(agent_name='Expert', model_name=MODEL_FOR_EXPERTING,
                   system_prompt=SYSTEM_PROMPT_FOR_EXPERT,
                   pydantic_object=ExpertOpinion,
@@ -62,13 +62,13 @@ async def finaly_expert(state: State):
     return {'expert_opinion': result, 'facts_for_user': for_user}
     
     
-async def parse_news(state: State):
+async def agent_news_parser(state: State):
     """
-    Parser - это агент, который парсит текст с сайтов
+    News Parser - это агент, который парсит текст с сайтов
     """
     from_exctraction = []
 
-    agent = Agent(agent_name='Parser', model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
+    agent = Agent(agent_name='News Parser', model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
                   pydantic_object=ContentAnalysis,
                   url=FULL_URL,
                   temperature=0.1)
@@ -91,7 +91,7 @@ async def parse_news(state: State):
         else:
             from_exctraction.append(result)
             
-    return {'from_parse_news': state.news, 'from_exctractor': from_exctraction}
+    return {'from_exctractor': from_exctraction}
 
 
 async def site_parser(state: State):
@@ -109,11 +109,11 @@ async def site_parser(state: State):
     return {'news': news, 'counter': 0}
 
 
-async def news_selection(state: State):
+async def agent_news_selector(state: State):
     """
-    News Selection - это агент, который отбирает новости под вопрос пользователя
+    News Selector - это агент, который отбирает новости под вопрос пользователя
     """
-    agent = Agent(agent_name='News Selection', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
+    agent = Agent(agent_name='News Selector', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
                   pydantic_object=ResultsOutput,
                   url=FULL_URL,
                   temperature=0.1
@@ -136,7 +136,7 @@ Snippets List:
     return {'validated_titles': result}
 
 
-async def genertae_valid_question(state: State):
+async def agent_prompt_engineer(state: State):
     """
     Prompt engineer - это агент, который переформулировывает вопрос пользователя под поисковик
     """
@@ -169,7 +169,7 @@ async def genertae_valid_question(state: State):
     return {'query': result}
 
 
-async def safety_filter(state: State):
+async def agent_moderator(state: State):
     """
     Moderator - это агент, который отклоняет опасные или вопросы, которые не подходят по теме
     """
