@@ -1,8 +1,7 @@
 import logging
-from models.models import ContentAnalysis, FinalSummary
+from models.agents_models import ContentAnalysis, FinalSummary
 from constants.constants import (
         MODEL_FOR_COLLECTING_DATA_FROM_SITES,
-        SEMAPHORE,
         FULL_URL
         )
 from constants.prompts import SYSTEM_PROMPT_FOR_SUMMARY
@@ -13,7 +12,6 @@ from functions.functions import normalize_data_combined
 
 
 async def make_chunks_and_go_model(agent: Agent, text: str, title: str, link: str):
-    async with SEMAPHORE:
         text_splitter = RecursiveCharacterTextSplitter(
             chunk_size=5000,
             chunk_overlap=600,  
@@ -41,6 +39,7 @@ async def make_chunks_and_go_model(agent: Agent, text: str, title: str, link: st
         
         for index, chunk in enumerate(texts):
             logging.info(f'<make_chunks_and_go_model> итерация с чанком №{index} из {lent_txt}...Статья |{link}|.')    
+            
             if index == 5:
                 break
             try:

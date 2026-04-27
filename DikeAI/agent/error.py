@@ -15,7 +15,7 @@ async def ai_retryies(max_retries: int, agent: Agent, error_msg: str, final_err:
         while counter <= max_retries:
             try:
                 logging.info(f'Попытка №{counter}...')
-                await asyncio.sleep(1)
+                await asyncio.sleep(0.7)
                 
                 result = await agent.invoke(data_for_agent)
                 

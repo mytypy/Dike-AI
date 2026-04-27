@@ -6,6 +6,7 @@ class AppSettings(BaseSettings):
     HF_TOKEN: str
     API_TOKEN: str
     BOT_URL: str
+    TELEGRAM_ADMIN: str
     
     model_config = SettingsConfigDict(env_file='.env', env_prefix='APP_', extra='ignore')
 

@@ -1,10 +1,11 @@
 from langgraph.graph import StateGraph, END
 from models.models import State
 from functions.routers.routers import route_research, site_parser_route, safety_protect, news_selection_route
-from search.search import search
+from search.search import Search
 from agent.agents import agent_prompt_engineer, agent_news_selector, agent_news_parser, site_parser, agent_expert, agent_moderator
 
 
+search = Search()
 builder = StateGraph(State)
 
 builder.add_node("agent_moderator", agent_moderator)
@@ -54,10 +55,10 @@ builder.add_conditional_edges( # Если не удалось спарсить �
 
 builder.add_edge('agent_news_parser', 'agent_expert')
 
-graph = builder.compile()
-graph_png = graph.get_graph(xray=True)
-png_bytes = graph_png.draw_mermaid_png()
+# graph = builder.compile()
+# graph_png = graph.get_graph(xray=True)
+# png_bytes = graph_png.draw_mermaid_png()
 
 
-with open("agent.png", "wb") as f:
-    f.write(png_bytes)
+# with open("agent.png", "wb") as f:
+#     f.write(png_bytes)

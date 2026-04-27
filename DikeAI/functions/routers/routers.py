@@ -11,7 +11,6 @@ async def route_research(state: State):
         raise RuntimeError(f'Неудалось сформировать данные о новости/факте после {max_retries} поптыок. Обратитесь к @zxcmeee')
     
     elif len(data) == 0:
-        # await send_action_to_user(message='Неудалось сформировать данные о новости/факте. Повторяю попытку...', user_id=state.user_id)
         return 'retry'
     else:
         return 'ok'
@@ -32,7 +31,6 @@ async def site_parser_route(state: State):
         return 'ok'
     
     else:
-        # await send_action_to_user(message='Не удалось скачать ни одной страницы. Пробую перефразировать запрос...', user_id=state.user_id)
         logging.error("Не удалось скачать ни одной страницы. Пробую перефразировать запрос.")        
         return 'retry'
 
@@ -46,7 +44,6 @@ async def news_selection_route(state: State):
     
     if from_selectors:
         return 'ok'
-    
     
     logging.error("Не удалось отфильтровать ни одной новости. Пробую еще раз")   
     

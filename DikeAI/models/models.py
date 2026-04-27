@@ -19,15 +19,28 @@ class SearchState(BaseModel):
 
     
 class FromNoda(BaseModel):
-    prev_noda: str = Field(default_factory=None, description='Предыдущая нода')
+    prev_noda: str | None = Field(default=None, description='Предыдущая нода')
 
 
 class AgentsState(BaseModel):
-    safety_result: Optional[SafetyOutput] = Field(default_factory=None, description='Результат модерации agent moderator')
-    query: Optional[ResponseQuestionOutput] = Field(default_factory=None, description='Ответ Prompt engineer')
-    validated_titles: Optional[ResultsOutput] = Field(default_factory=None, description='Новости, которые прошли проверку')
-    news: List[dict] = Field(default_factory=None, description='Отпаршеные новости')
-    from_exctractor: List[ContentAnalysis] = Field(default_factory=None, description='Анализ новостей')
+    safety_result: Optional[SafetyOutput] = Field(
+        default_factory=lambda: SafetyOutput(reason='', is_safe=False),
+        description='Результат модерации agent moderator')
+    
+    query: Optional[ResponseQuestionOutput] = Field(
+        default_factory=lambda: ResponseQuestionOutput(response='', time_range='day', question_type='general'),
+        description='Ответ Prompt engineer')
+    
+    validated_titles: Optional[ResultsOutput] = Field(
+        default_factory=lambda: ResultsOutput(query='', results=[]),
+        description='Новости, которые прошли проверку')
+    
+    news: List[dict] = Field(default_factory=list, description='Отпаршеные новости')
+    
+    from_exctractor: List[ContentAnalysis] = Field(
+        default_factory=list,
+        description='Анализ новостей')
+    
     expert_opinion: ExpertOpinion = Field(
         default_factory=lambda: ExpertOpinion(response="", facts_ids=[], verdict='ФЕЙК', confidence=0.0),
         description='Ответ эксперта'

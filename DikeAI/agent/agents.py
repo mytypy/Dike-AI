@@ -2,14 +2,20 @@ import logging
 import asyncio
 
 
-from models.models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, State, ContentAnalysis, ExpertOpinion, SafetyOutput
+from typing import Literal
+from models.agents_models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, ContentAnalysis, ExpertOpinion, SafetyOutput
+from models.models import State
 from constants.constants import ( 
     MODEL_FOR_PROMPT_ENGINEERING,
     MODEL_FOR_NEWS_SELECTION,
     MODEL_FOR_COLLECTING_DATA_FROM_SITES,
     MODEL_FOR_EXPERTING,
     FULL_URL,
-    BREAKING_NEWS_WARNING
+    BREAKING_NEWS_WARNING, 
+    FROM_NODE_MESSAGES,
+    AGENT_SELECTOR_INPUT_DATA,
+    BASE_ERROR_MESSAGE, 
+    SETTINGS
     )
 from constants.prompts import (
     SYSTEM_PROMPT_FOR_NEWS_SELECTION,
@@ -40,10 +46,13 @@ async def agent_expert(state: State):
                   top_p=0.9)
     
     context, for_user = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor, news=state.news)
-    context = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n' + context
+    for_agent = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n'
     
     if state.is_info_from_white_list:
-        context += '-----ПРОВЕРЕННЫЕ ИСТОЧНИКИ-----\n\n'
+        for_agent += '\n\n-----ПРОВЕРЕННЫЕ ИСТОЧНИКИ-----\n\n'
+    
+    for_agent += context
+        
     
     logging.info(f'{agent} начал свою работу')
     # await send_action_to_user(message=f'Подвожу итоги.', user_id=state.user_id)
@@ -53,13 +62,13 @@ async def agent_expert(state: State):
             agent=agent,
             error_msg=f'Получили ошибку у {agent}',
             final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
-            data_for_agent={"input_data": context}
+            data_for_agent={"input_data": for_agent}
             )
     
     if state.query.time_range == 'day':
         result.response += f"\n\n{BREAKING_NEWS_WARNING}"
     
-    return {'expert_opinion': result, 'facts_for_user': for_user}
+    return {'agent': {'expert_opinion': result, 'facts_for_user': for_user}, 'noda': {'prev_noda': 'expert'}}
     
     
 async def agent_news_parser(state: State):
@@ -76,12 +85,13 @@ async def agent_news_parser(state: State):
     logging.info(f'{agent} начал свою работу')
     
     tasks = []
-    # await send_action_to_user(message=f'Начинаю собирать факты из сайтов.', user_id=state.user_id)
     
     for i in state.news:
         text = i['text']
         logging.info(f'Подготовка задачи для статьи: {i["title"]}')
-        tasks.append(make_chunks_and_go_model(agent=agent, text=text, title=i['title'], link=i['link']))
+        tasks.append(make_chunks_and_go_model(agent=agent, text=text,
+                                              title=i['title'], link=i['link']
+                                              ))
     
     results = await asyncio.gather(*tasks, return_exceptions=True)
     
@@ -91,22 +101,20 @@ async def agent_news_parser(state: State):
         else:
             from_exctraction.append(result)
             
-    return {'from_exctractor': from_exctraction}
+    return {'agent': {'from_exctractor': from_exctraction}, 'noda': {'prev_noda': 'news_parser'}}
 
 
 async def site_parser(state: State):
     logging.info('Парсим текст новостей')
     
     news_for_sorting = await asyncio.to_thread(get_news, state.validated_titles.results, state.search_data)
-    # news = await asyncio.to_thread(parse_text, news_for_sorting)
+
     news = await parse_text(sites=news_for_sorting)
     
     if len(news) == 0:
-        # await send_action_to_user(message=f'Неудалось спарсить текст с сайтов. Пробую еще раз', user_id=state.user_id)
-
-        return {'news': news, 'counter': state.counter + 1}
+        return {'meta': {'counter': state.counter + 1}}
     
-    return {'news': news, 'counter': 0}
+    return {'agent': {'news': news}, 'meta': {'counter': 0}, 'noda': {'prev_noda': 'site_parser'}}
 
 
 async def agent_news_selector(state: State):
@@ -119,33 +127,34 @@ async def agent_news_selector(state: State):
                   temperature=0.1
                   )
     
-    input_data = f"""Вопрос пользователя: {state.query}
-
-Snippets List:
-{await asyncio.to_thread(format_snippets, state.search_data)}
-    """    
+    snippets = await asyncio.to_thread(format_snippets, state.search_data)
+    input_data = AGENT_SELECTOR_INPUT_DATA.format(user_question=state.agent.query, snippets=snippets)
+     
     result: ResultsOutput = await ai_retryies(max_retries=7, agent=agent, error_msg=f'Получили ошибку у {agent}',
-                                        final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
+                                        final_err=BASE_ERROR_MESSAGE.format(agent=agent, admin=SETTINGS.TELEGRAM_ADMIN),
                                         data_for_agent={"input_data": input_data})
 
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
-    logging.info(f'{agent} отработал: осталось {len(result.results)} новостей из {len(state.search_data)}')
-    # await send_action_to_user(message=f'{agent} отбираю новости, которые подходят под ваш вопрос.', user_id=state.user_id)
+    ln_result = len(result.results)
+    logging.info(f'{agent} отработал: осталось {ln_result} новостей из {len(state.search_data)}')
     
-    return {'validated_titles': result}
+    if ln_result == 0:
+        logging.info('Слишклм мало результатов. Вызываю промпт инженера')
+        
+        return {'meta': {'counter': state.counter + 1}}
+        
+    return {'agent': {'validated_titles': result}, 'noda': {'prev_noda': 'news_selector'}, 'meta': {'counter': state.counter + 1}}
 
 
 async def agent_prompt_engineer(state: State):
     """
     Prompt engineer - это агент, который переформулировывает вопрос пользователя под поисковик
     """
-    if state.start_query and state.query:
-        query = f"""
-Оригинальный вопрос пользователя: '{state.start_query}'.
-Твой прошлый поисковый запрос '{state.query.response}' не дал никаких результатов в Google.
-Придумай СОВЕРШЕННО ДРУГОЙ, более широкий или альтернативный поисковый запрос.
-"""
+    prev_noda = state.noda.prev_noda
+    
+    if prev_noda == 'search' or prev_noda == 'news_selector':
+        query = FROM_NODE_MESSAGES[prev_noda].format(start_query=state.meta.start_user_query, engineer_response=state.agent.query.response)
     else:
         query = state.start_query
     
@@ -157,33 +166,28 @@ async def agent_prompt_engineer(state: State):
                   )
 
     logging.info(f'{agent} получил на вход: {query}.')
-    # await send_action_to_user(message=f'{agent} получил на вход вопрос.', user_id=state.user_id)
     
     result: ResponseQuestionOutput = await ai_retryies(max_retries=7, agent=agent, error_msg=f'Получили ошибку у {agent}',
-                                                 final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
+                                                 final_err=BASE_ERROR_MESSAGE.format(agent=agent, admin=SETTINGS.TELEGRAM_ADMIN),
                                                  data_for_agent={"input_data": query})
-    
-    result.response = result.response.capitalize()
-    # await send_action_to_user(message=f'Получил ответ от {agent}.', user_id=state.user_id)
-    
-    return {'query': result}
+        
+    return {'agent': {'query': result}, 'noda': {'prev_noda': 'prompt_engineer'}}
 
 
 async def agent_moderator(state: State):
     """
     Moderator - это агент, который отклоняет опасные или вопросы, которые не подходят по теме
     """
-    query = state.start_query
+    query = state.meta.start_user_query
     agent = Agent(agent_name='Moderator', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_MODERATOR,
                   pydantic_object=SafetyOutput,
                   url=FULL_URL,
-                  temperature=0.1)
+                  temperature=0)
     
     logging.info(f'{agent} получил на вход: {query}.')
     
     result: SafetyOutput = await ai_retryies(max_retries=7, agent=agent, error_msg=f'Получили ошибку у {agent}',
-                                                 final_err=f'Неудалось получить ответ от {agent}. Обратитесь к @zxcmeee',
+                                                 final_err=BASE_ERROR_MESSAGE.format(agent=agent, admin=SETTINGS.TELEGRAM_ADMIN),
                                                  data_for_agent={"input_data": query})
-    # await send_action_to_user(message=f'Мысли модератора:\n\n{result.reason}', user_id=state.user_id)
-    
-    return {'safety_result': result}
+        
+    return {'agent': {'safety_result': result}, 'noda': {'prev_noda': 'moderator'}}
