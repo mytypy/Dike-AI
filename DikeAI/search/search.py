@@ -44,12 +44,12 @@ class Search:
     async def __call__(self, state: State):
         headers = real_headers()
         wrapper = SearxSearchWrapper(searx_host=f'http://{self.settings.HOST}:{self.settings.PORT}', headers=headers)
-        tm_filt = state.query.time_range
-        query = state.query.response
+        tm_filt = state.agent.query.time_range
+        query = state.agent.query.response
         
         standard_search_kw = {
             "query": query,
-            "categories": state.query.question_type,
+            "categories": state.agent.query.question_type,
             "num_results": 10,
             "time_range": None
         }
@@ -59,11 +59,11 @@ class Search:
         
         logging.info(f'''Ищем сайты с такими параметрами поиска:
     Запрос: {query}
-    Категория: {state.query.question_type}
+    Категория: {state.agent.query.question_type}
     Временной промежуток: {tm_filt}
     ''')
         
-        if state.query.question_type == 'news':
+        if state.agent.query.question_type == 'news':
             results = await self.white_list(standard_search_kw=standard_search_kw,
                                             query=query, 
                                             wrapper=wrapper)
@@ -85,7 +85,7 @@ class Search:
         if response_len == 0:
             logging.error(f'Вернули {response_len} сайтов ;(')
             
-            return {'search': {'search_data': []}, 'meta': {'counter': state.counter + 1}}
+            return {'search': {'search_data': []}, 'meta': {'counter': state.meta.counter + 1}}
         else:
             logging.info('Получен ответ от мета-поисковика')
             # await send_action_to_user(message=f'Получен ответ от мета-поисковика', user_id=state.user_id)
@@ -93,6 +93,6 @@ class Search:
             results = blacklist_filter(results)
             
             if len(results) == 0:
-                return {'search': {'search_data': []}, 'meta': {'counter': state.counter + 1}}
+                return {'search': {'search_data': []}, 'meta': {'counter': state.meta.counter + 1}}
             
             return {'search': {'search_data': results}, 'meta': {'counter': 0}}

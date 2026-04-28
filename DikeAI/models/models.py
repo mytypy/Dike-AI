@@ -49,7 +49,7 @@ class AgentsState(BaseModel):
 
 
 class State(BaseModel):
-    meta: MetaState = MetaState()
-    search: SearchState = SearchState()
-    noda: FromNoda = FromNoda()
-    agent: AgentsState = AgentsState()
+    meta: MetaState = Field(default_factory=MetaState)
+    search: SearchState = Field(default_factory=SearchState)
+    noda: FromNoda = Field(default_factory=FromNoda)
+    agent: AgentsState = Field(default_factory=AgentsState)

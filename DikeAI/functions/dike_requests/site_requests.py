@@ -77,11 +77,11 @@ def drission_page_parsing(site_data: list[dict]):
             content = trafilatura.extract(page.html)
             
             if (not content or len(content) < 200) or ("{" in content[:50] and "}" in content[:50]):
-                logging.warning(f"Скипаем статью {site_data['title']} — неудачный парсинг")
+                logging.warning(f"Скипаем статью {site_data_obj['title']} — неудачный парсинг")
                 continue
             else:
-                site_data['text'] = content
-                new_sites.append(site_data)
+                site_data_obj['text'] = content
+                new_sites.append(site_data_obj)
                 
     finally:
         page.quit()
@@ -101,8 +101,8 @@ async def parse_text(sites: List[dict]):
         
         results = await asyncio.gather(*tasks)
         
-    code_200 = [r for r in results if r[0]]
-    code_400 = [r for r in results if not r[0]]
+    code_200 = [r[-1] for r in results if r[0]]
+    code_400 = [r[-1] for r in results if not r[0]]
 
     drission_result = []
     

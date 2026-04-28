@@ -4,7 +4,7 @@ import json
 from aio_pika.abc import AbstractRobustChannel, AbstractIncomingMessage
 from graph_st import graph
 from models.agents_models import ExpertOpinion, FactForUser
-from models.models import AgentsState
+from models.models import State, AgentsState
 from constants.constants import SAFETY_MESSAGE
 from functions.redis.redis_con import redis
 from functions.dike_requests.bot_requests import send_response
@@ -24,17 +24,16 @@ async def run_agents(question: str, user_id: int):
                 
         return {'expert': f'{er}', 'verdict': 'ОШИБКА', 'time_response': time_response, 'confidence': 100.0, 'facts': [], 'user_id': user_id}
     else:
-        safety_result = final_state['agent']['safety_result']
+        safety_result = final_state['agent'].safety_result
         logging.info(f'Рассуждение модератора: {safety_result.reason}')
         
         end = time.time()
         time_response = end - start
         
         if safety_result.is_safe:
-            logging.info(final_state)
             agent: AgentsState = final_state['agent']
-            facts_for_user: FactForUser = agent['facts_for_user']
-            expert: ExpertOpinion = agent['expert_opinion']
+            facts_for_user: FactForUser = agent.facts_for_user
+            expert: ExpertOpinion = agent.expert_opinion
             sorted_facts = [i for i in facts_for_user if i in expert.facts_ids]
                         
             return {'facts': sorted_facts, 'expert': expert.response,
