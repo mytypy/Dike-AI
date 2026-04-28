@@ -55,7 +55,7 @@ builder.add_conditional_edges( # Если не удалось спарсить �
 
 builder.add_edge('agent_news_parser', 'agent_expert')
 
-# graph = builder.compile()
+graph = builder.compile()
 # graph_png = graph.get_graph(xray=True)
 # png_bytes = graph_png.draw_mermaid_png()
 

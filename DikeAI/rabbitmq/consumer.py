@@ -3,7 +3,8 @@ import logging
 import json
 from aio_pika.abc import AbstractRobustChannel, AbstractIncomingMessage
 from graph_st import graph
-from models.models import ExpertOpinion
+from models.agents_models import ExpertOpinion, FactForUser
+from models.models import AgentsState
 from constants.constants import SAFETY_MESSAGE
 from functions.redis.redis_con import redis
 from functions.dike_requests.bot_requests import send_response
@@ -13,8 +14,9 @@ from db.requests import database
 async def run_agents(question: str, user_id: int):
     start = time.time()
     
+    final_state = await graph.ainvoke({'meta': {'start_user_query': question, 'user_id': user_id}})
     try:
-        final_state = await graph.ainvoke({'meta': {'start_user_query': question, 'user_id': user_id}})
+        ...
     except Exception as er:
         end = time.time()
         time_response = end - start
@@ -29,10 +31,11 @@ async def run_agents(question: str, user_id: int):
         time_response = end - start
         
         if safety_result.is_safe:
-            agent = final_state['agent']
-            facts_for_user = agent['facts_for_user']
+            logging.info(final_state)
+            agent: AgentsState = final_state['agent']
+            facts_for_user: FactForUser = agent['facts_for_user']
             expert: ExpertOpinion = agent['expert_opinion']
-            sorted_facts = [i for i in facts_for_user if i['source_number'] in expert.facts_ids]
+            sorted_facts = [i for i in facts_for_user if i in expert.facts_ids]
                         
             return {'facts': sorted_facts, 'expert': expert.response,
                     'time_response': time_response, 'user_id': user_id,

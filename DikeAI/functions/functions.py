@@ -1,5 +1,5 @@
 from typing import List
-from models.models import Choicer, ContentAnalysis
+from models.agents_models import ContentAnalysis
 
 
 def concat_sites_names(trusted_sites: List):
@@ -10,7 +10,7 @@ def format_snippets(data: List[dict]):
     return "\n".join(f"{index}. {value['snippet'].title()}" for index, value in enumerate(data)).replace('...', '')
     
     
-def get_news(choices: List[Choicer], search_news: List[dict]) -> List[dict]:
+def get_news(choices: list, search_news: List[dict]) -> List[dict]:
     news = []
     
     for obj in choices:
@@ -18,12 +18,39 @@ def get_news(choices: List[Choicer], search_news: List[dict]) -> List[dict]:
         
     return news
     
+
+def format_list(title: str, items: list[str]) -> str:
+    formatted = "\n".join(f"• {item}" for item in items)
     
-def normalize_data_combined(summary: List[str], tones: List[str]) -> str:
+    return f"{title}:\n{formatted}\n"
+
+
+def normalize_data_combined(summary: List[str], tones: List[str],
+                            declared_sources: List[str], manipulation_markers: List[str],
+                            verifiable_facts: List[str]) -> str:
     combined_data = []
     
-    for index, (text, tone) in enumerate(zip(summary, tones), start=1):
-        combined_data.append(f"Часть {index} (Тон: {tone}):\n{text}\n")
+    for index, (text, tone, sources, markers, facts) in enumerate(zip(summary, tones,
+                                             declared_sources, manipulation_markers,
+                                             verifiable_facts), start=1):
+        
+        combined_data.append(f"""
+Часть {index}
+Тон: {tone}
+
+Источники:
+- {"\n- ".join(sources)}
+
+Красные флаги:
+- {"\n- ".join(markers)}
+
+Сухие факты:
+- {"\n- ".join(facts)}
+
+Краткая выжимка:
+{text}
+
+""")
     
     return "\n".join(combined_data)
 

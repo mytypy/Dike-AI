@@ -2,7 +2,6 @@ import logging
 import asyncio
 
 
-from typing import Literal
 from models.agents_models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, ContentAnalysis, ExpertOpinion, SafetyOutput
 from models.models import State
 from constants.constants import ( 
@@ -31,7 +30,6 @@ from functions.functions import(
     union_context_for_expert
 )
 from functions.dike_requests.site_requests import parse_text
-from functions.dike_requests.bot_requests import send_action_to_user
 from functions.chunks.chunkers import make_chunks_and_go_model
 from agent.agent import Agent
 from agent.error import ai_retryies
@@ -43,9 +41,9 @@ async def agent_expert(state: State):
                   pydantic_object=ExpertOpinion,
                   url=FULL_URL,
                   temperature=0.25,
-                  top_p=0.9)
+                  top_p=0.85)
     
-    context, for_user = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor, news=state.news)
+    context, for_user = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor)
     for_agent = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_query}\n\n'
     
     if state.is_info_from_white_list:
@@ -86,12 +84,9 @@ async def agent_news_parser(state: State):
     
     tasks = []
     
-    for i in state.news:
-        text = i['text']
-        logging.info(f'Подготовка задачи для статьи: {i["title"]}')
-        tasks.append(make_chunks_and_go_model(agent=agent, text=text,
-                                              title=i['title'], link=i['link']
-                                              ))
+    for news in state.news:
+        logging.info(f'Подготовка задачи для статьи: {news["title"]}')
+        tasks.append(make_chunks_and_go_model(agent=agent, news=news))
     
     results = await asyncio.gather(*tasks, return_exceptions=True)
     
@@ -179,6 +174,7 @@ async def agent_moderator(state: State):
     Moderator - это агент, который отклоняет опасные или вопросы, которые не подходят по теме
     """
     query = state.meta.start_user_query
+    
     agent = Agent(agent_name='Moderator', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_MODERATOR,
                   pydantic_object=SafetyOutput,
                   url=FULL_URL,

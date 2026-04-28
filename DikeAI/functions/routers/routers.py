@@ -1,10 +1,9 @@
 import logging
 from models.models import State
-from ..dike_requests.bot_requests import send_action_to_user
 
 
 async def route_research(state: State):
-    data = state.search_data
+    data = state.search.search_data
     max_retries = 5
 
     if state.counter > max_retries:
@@ -17,11 +16,11 @@ async def route_research(state: State):
 
 
 async def safety_protect(state: State):
-    return 'ok' if state.safety_result.is_safe else 'exit'
+    return 'ok' if state.agent.safety_result.is_safe else 'exit'
 
     
 async def site_parser_route(state: State):
-    downloaded_news = state.news
+    downloaded_news = state.agent.news
     max_retries = 2
     
     if state.counter > max_retries:
@@ -36,7 +35,7 @@ async def site_parser_route(state: State):
 
 
 async def news_selection_route(state: State):
-    from_selectors = state.validated_titles.results
+    from_selectors = state.agent.validated_titles.results
     max_retries = 5
     
     if state.counter > max_retries:

@@ -29,22 +29,27 @@ class ResponseQuestionOutput(BaseModel):
     )
     
 
-class Claim(BaseModel):
-    statement: str = Field(description="Четкое утверждение, сформулированное в одном предложении. Например: 'Инфляция выросла на 5%'.")
-    quote: str = Field(description="Точная цитата из текста, подтверждающая это утверждение.")
-    claim_type: Literal["STATISTIC", "QUOTE", "FACT", "OPINION", "PREDICTION"] = Field(default="FACT", description="Тип утверждения.")
-    confidence: int = Field(description="Насколько уверенно автор заявляет это (0-100).", default=80, ge=0, le=100)
+class Facts(BaseModel):
+    declared_sources: List[str] = Field(description='Источники, на которые ссылается автор')
+    manipulation_markers: List[str] = Field(description='Красные флаги в тексте. Попытки манипуляции')
+    verifiable_facts: List[str] = Field(description='Сухие проверенные утдверждения')
 
 
 class ContentAnalysis(BaseModel):
     summary: str = Field(description="Единое связное краткое содержание всей статьи.")
-    key_claims: List[Claim] = Field(description="Список ключевых тезисов, фактов и заявлений, требующих внимания.")
+    facts: Facts
     tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC", "SATIRICAL", "PROMOTIONAL"] = Field(description="Общий тон статьи.")
 
 
-class FinalSummary(BaseModel):
-    summary: str = Field(description="Единое связное краткое содержание всей статьи.")
-    tone: Literal["NEUTRAL", "BIASED", "CLICKBAIT", "SCIENTIFIC", "SATIRICAL", "PROMOTIONAL"] = Field(description="Общий тон статьи.")
+class NewsAnalyzeItem(BaseModel):
+    news: dict
+    analyze: ContentAnalysis
+
+
+class FactForUser(BaseModel):
+    text: str
+    link: str
+    source_number: int
 
 
 class ExpertOpinion(BaseModel):

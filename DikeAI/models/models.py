@@ -2,7 +2,9 @@ from pydantic import BaseModel, Field
 from typing import List, Optional
 from .agents_models import (
     SafetyOutput, ResultsOutput,
-    ResponseQuestionOutput, ContentAnalysis,
+    ResponseQuestionOutput,
+    NewsAnalyzeItem,
+    FactForUser,
     ExpertOpinion
 )
 
@@ -37,19 +39,17 @@ class AgentsState(BaseModel):
     
     news: List[dict] = Field(default_factory=list, description='Отпаршеные новости')
     
-    from_exctractor: List[ContentAnalysis] = Field(
-        default_factory=list,
-        description='Анализ новостей')
+    from_exctractor: List[NewsAnalyzeItem] = Field(default_factory=list, description='Анализ новостей')
     
     expert_opinion: ExpertOpinion = Field(
         default_factory=lambda: ExpertOpinion(response="", facts_ids=[], verdict='ФЕЙК', confidence=0.0),
         description='Ответ эксперта'
     )
-    facts_for_user: List[dict[str, str, str]] = Field(default_factory=list, description='Факты для пользователя')
+    facts_for_user: List[FactForUser] = Field(default_factory=list, description='Факты для пользователя')
 
 
 class State(BaseModel):
-    meta = MetaState()
-    search = SearchState()
-    noda = FromNoda()
-    agent = AgentsState()
+    meta: MetaState = MetaState()
+    search: SearchState = SearchState()
+    noda: FromNoda = FromNoda()
+    agent: AgentsState = AgentsState()
