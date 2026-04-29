@@ -101,12 +101,24 @@ async def parse_text(sites: List[dict]):
         
         results = await asyncio.gather(*tasks)
         
-    code_200 = [r[-1] for r in results if r[0]]
-    code_400 = [r[-1] for r in results if not r[0]]
+    code_200 = [r[-1] for r in results if not r[0]]
+    code_400 = [r[-1] for r in results if r[0]]
 
     drission_result = []
+    ln_code200 = len(code_200)
+    ln_code400 = len(code_400)
+    total = ln_code200 + ln_code400
     
-    if len(code_400):
+    if total == 0:
+        logging.info('Есть необработанные сайты. Включаем drission page')
+        drission_result = await asyncio.to_thread(drission_page_parsing, code_400)
+        
+        return code_200 + drission_result
+    
+    ratio = ln_code400 / total
+    
+    
+    if ratio > 0.5:
         logging.info('Есть необработанные сайты. Включаем drission page')
         drission_result = await asyncio.to_thread(drission_page_parsing, code_400)
     

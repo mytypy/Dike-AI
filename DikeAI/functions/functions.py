@@ -1,6 +1,6 @@
 import logging
 from typing import List
-from models.agents_models import NewsAnalyzeItem, ContentAnalysis
+from models.agents_models import NewsAnalyzeItem
 
 
 def concat_sites_names(trusted_sites: List):
@@ -26,14 +26,15 @@ def format_list(title: str, items: list[str]) -> str:
     return f"{title}:\n{formatted}\n"
 
 
-def normalize_data_combined(summary: List[str], tones: List[str],
-                            declared_sources: List[str], manipulation_markers: List[str],
-                            verifiable_facts: List[str]) -> str:
+def normalize_data_combined(summary: list[str], tones: list[str],
+                            declared_sources: list[str], manipulation_markers: list[str],
+                            verifiable_facts: list[str]) -> str:
     combined_data = []
+    
     
     for index, (text, tone, sources, markers, facts) in enumerate(zip(summary, tones,
                                              declared_sources, manipulation_markers,
-                                             verifiable_facts), start=1):
+                                             verifiable_facts, strict=True), start=1):
         
         combined_data.append(f"""
 Часть {index}
@@ -52,7 +53,7 @@ def normalize_data_combined(summary: List[str], tones: List[str],
 {text}
 
 """)
-    
+
     return "\n".join(combined_data)
 
 
@@ -61,12 +62,12 @@ def union_context_for_expert(from_exctractor: list[NewsAnalyzeItem]) -> tuple[st
     facts = []
     
     for index, ca_object in enumerate(from_exctractor, start=1):
-        news = ca_object['news']
-        analyze_obj = ca_object['analyze']
+        news = ca_object.news
+        analyze_obj = ca_object.analyze
         
-        text_for_llm = normalize_data_combined(summary=analyze_obj.summary, tones=analyze_obj.tone,
-                                               declared_sources=analyze_obj.facts.declared_sources, manipulation_markers=analyze_obj.facts.manipulation_markers,
-                                               verifiable_facts=analyze_obj.facts.verifiable_facts)
+        text_for_llm = normalize_data_combined(summary=[analyze_obj.summary], tones=[analyze_obj.tone],
+                                               declared_sources=[analyze_obj.facts.declared_sources], manipulation_markers=[analyze_obj.facts.manipulation_markers],
+                                               verifiable_facts=[analyze_obj.facts.verifiable_facts])
         
         full_context += f'{text_for_llm}\n' if not full_context else f'\n{text_for_llm}\n'
         

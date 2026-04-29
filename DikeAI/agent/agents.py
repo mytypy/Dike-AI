@@ -44,19 +44,18 @@ async def agent_expert(state: State):
                   top_p=0.85)
     
 
-    context, for_user = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.agent.from_exctractor)
-    for_agent = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.meta.start_user_query}\n\n'
+    context, for_user = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor)
+    for_agent = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_user_query}\n\n'
     
-    if state.search.is_white_list:
+    if state.is_white_list:
         for_agent += '\n\n-----ПРОВЕРЕННЫЕ ИСТОЧНИКИ-----\n\n'
     
     for_agent += context
-        
     
     logging.info(f'{agent} начал свою работу')
     # await send_action_to_user(message=f'Подвожу итоги.', user_id=state.user_id)
 
-    result: ResponseQuestionOutput = await ai_retryies(
+    result: ExpertOpinion = await ai_retryies(
             max_retries=7,
             agent=agent,
             error_msg=f'Получили ошибку у {agent}',
@@ -64,13 +63,10 @@ async def agent_expert(state: State):
             data_for_agent={"input_data": for_agent}
             )
     
-    if state.agent.query.time_range == 'day':
+    if state.query.time_range == 'day':
         result.response += f"\n\n{BREAKING_NEWS_WARNING}"
     
-    new_agent = state.agent.model_copy(
-        update={'expert_opinion': result, 'facts_for_user': for_user}
-    )
-    return {'agent': new_agent, 'noda': {'prev_noda': 'expert'}}
+    return {'expert_opinion': result, 'facts_for_user': for_user, 'prev_noda': 'expert'}
     
     
 async def agent_news_parser(state: State):
@@ -88,7 +84,7 @@ async def agent_news_parser(state: State):
     
     tasks = []
     
-    for news in state.agent.news:
+    for news in state.news:
         logging.info(f'Подготовка задачи для статьи: {news["title"]}')
         tasks.append(make_chunks_and_go_model(agent=agent, news=news))
     
@@ -96,36 +92,25 @@ async def agent_news_parser(state: State):
     
     for i, result in enumerate(results):
         if isinstance(result, Exception):
-            logging.error(f"Критическая ошибка при обработке статьи '{state.agent.news[i]['title']}': {result}")
+            logging.error(f"Критическая ошибка при обработке статьи '{state.news[i]['title']}': {result}")
         else:
             from_exctraction.append(result)
-    
-    new_agent = state.agent.model_copy(
-        update={'from_exctractor': from_exctraction}
-    )            
-    return {'agent': new_agent, 'noda': {'prev_noda': 'news_parser'}}
+       
+    return {'from_exctractor': from_exctraction, 'prev_noda': 'news_parser'}
 
 
 async def site_parser(state: State):
     logging.info('Парсим текст новостей')
     
-    news_for_sorting = await asyncio.to_thread(get_news, state.agent.validated_titles.results, state.search.search_data)
+    news_for_sorting = await asyncio.to_thread(get_news, state.validated_titles.results, state.search_data)
 
     news = await parse_text(sites=news_for_sorting)
     
     if len(news) == 0:
-        new_meta = state.meta.model_copy(
-            update={'counter': state.meta.counter + 1}
-        )
-        
-        return {'meta': new_meta}
+        return {'counter': state.counter + 1, 'prev_noda': 'site_parser'}
     
-
-    new_agent = state.agent.model_copy(
-        update={'news': news}
-    )
     
-    return {'agent': new_agent, 'noda': {'prev_noda': 'site_parser'}}
+    return {'news': news, 'prev_noda': 'site_parser'}
 
 
 async def agent_news_selector(state: State):
@@ -138,8 +123,8 @@ async def agent_news_selector(state: State):
                   temperature=0.1
                   )
     
-    snippets = await asyncio.to_thread(format_snippets, state.search.search_data)
-    input_data = AGENT_SELECTOR_INPUT_DATA.format(user_question=state.agent.query, snippets=snippets)
+    snippets = await asyncio.to_thread(format_snippets, state.search_data)
+    input_data = AGENT_SELECTOR_INPUT_DATA.format(user_question=state.query, snippets=snippets)
      
     result: ResultsOutput = await ai_retryies(max_retries=7, agent=agent, error_msg=f'Получили ошибку у {agent}',
                                         final_err=BASE_ERROR_MESSAGE.format(agent=agent, admin=SETTINGS.TELEGRAM_ADMIN),
@@ -148,34 +133,27 @@ async def agent_news_selector(state: State):
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
     ln_result = len(result.results)
-    logging.info(f'{agent} отработал: осталось {ln_result} новостей из {len(state.search.search_data)}')
+    logging.info(f'{agent} отработал: осталось {ln_result} новостей из {len(state.search_data)}')
     
     if ln_result == 0:
-        logging.info('Слишклм мало результатов. Вызываю промпт инженера')
+        logging.info('Слишком мало результатов. Вызываю промпт инженера')
         
-        new_meta = state.meta.model_copy(
-            update={'counter': state.meta.counter + 1}
-        )
+        return {'counter': state.counter + 1, 'prev_noda': 'news_selector'}
         
-        return {'meta': new_meta}
-    
-    new_agent = state.agent.model_copy(
-        update={'validated_titles': result}
-    )
-        
-    return {'agent': new_agent, 'noda': {'prev_noda': 'news_selector'}}
+    return {'validated_titles': result, 'prev_noda': 'news_selector'}
 
 
 async def agent_prompt_engineer(state: State):
     """
     Prompt engineer - это агент, который переформулировывает вопрос пользователя под поисковик
     """
-    prev_noda = state.noda.prev_noda
+    prev_noda = state.prev_noda
     
     if prev_noda == 'search' or prev_noda == 'news_selector':
-        query = FROM_NODE_MESSAGES[prev_noda].format(start_query=state.meta.start_user_query, engineer_response=state.agent.query.response)
+        query = FROM_NODE_MESSAGES[prev_noda].format(start_query=state.start_user_query, engineer_response=state.query.response)
+        logging.info(f'Вернулись в промпт-инженера из {prev_noda} c сообщением: {query}')
     else:
-        query = state.meta.start_user_query
+        query = state.start_user_query
     
     agent = Agent(agent_name='Prompt engineer', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_GENERATE_QUESTION,
                   pydantic_object=ResponseQuestionOutput,
@@ -190,18 +168,14 @@ async def agent_prompt_engineer(state: State):
                                                  final_err=BASE_ERROR_MESSAGE.format(agent=agent, admin=SETTINGS.TELEGRAM_ADMIN),
                                                  data_for_agent={"input_data": query})
     
-    new_agent = state.agent.model_copy(
-        update={'query': result}
-    )
-    
-    return {'agent': new_agent, 'noda': {'prev_noda': 'prompt_engineer'}}
+    return {'query': result, 'prev_noda': 'prompt_engineer'}
 
 
 async def agent_moderator(state: State):
     """
     Moderator - это агент, который отклоняет опасные или вопросы, которые не подходят по теме
     """
-    query = state.meta.start_user_query
+    query = state.start_user_query
     
     agent = Agent(agent_name='Moderator', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_MODERATOR,
                   pydantic_object=SafetyOutput,
@@ -214,7 +188,4 @@ async def agent_moderator(state: State):
                                                  final_err=BASE_ERROR_MESSAGE.format(agent=agent, admin=SETTINGS.TELEGRAM_ADMIN),
                                                  data_for_agent={"input_data": query})
     
-    new_agent = state.agent.model_copy(
-        update={"safety_result": result}
-    )
-    return {'agent': new_agent, 'noda': {'prev_noda': 'moderator'}}
+    return {"safety_result": result, 'prev_noda': 'moderator'}
