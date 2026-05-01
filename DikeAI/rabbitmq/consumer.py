@@ -66,7 +66,6 @@ async def on_message(message: AbstractIncomingMessage):
         
         await redis.delete(f"task:{json_msg['task_id']}_{user_id}")
     else:
-        
         await redis.set(f"task:{json_msg['task_id']}_{user_id}", question_id)
         await redis.expire(f"task:{json_msg['task_id']}_{user_id}", time=30)
     

@@ -1,7 +1,7 @@
 from typing import Any
 from fastapi import HTTPException
 from urllib.parse import unquote
-from datetime import timedelta, datetime
+from datetime import timedelta, datetime, timezone
 from models.settings import JWTSecret, BotSecret
 
 import json
@@ -18,7 +18,7 @@ class UserAuth:
         self.bot_secret = BotSecret()
         
     async def create_acess_token(self, user_id: int, expire_minutes: int = 10):
-        expire = datetime.now() + timedelta(minutes=expire_minutes)
+        expire = datetime.now(timezone.utc) + timedelta(minutes=expire_minutes)
         
         payload = {
             "sub": str(user_id),
@@ -29,18 +29,26 @@ class UserAuth:
         return jwt.encode(payload=payload, key=self.jwt_secret.SECRET, algorithm=self.jwt_secret.ALGORITHM)
     
     async def create_refresh_token(self, user_id: int, expire_minutes: int = 3600):
-        expire = datetime.now() + timedelta(minutes=expire_minutes)
+        now = datetime.now(timezone.utc)
+        expire = now + timedelta(minutes=expire_minutes)
+
         jti = str(uuid.uuid4())
-        
+
         payload = {
             "sub": str(user_id),
             "type": "refresh",
             "exp": expire,
             "jti": jti,
-            "iat": datetime.now(),
-            }
-        
-        return jti, jwt.encode(payload=payload, key=self.jwt_secret.REFRESH_SECRET, algorithm=self.jwt_secret.ALGORITHM)
+            "iat": now,
+        }
+
+        token = jwt.encode(
+            payload=payload,
+            key=self.jwt_secret.REFRESH_SECRET,
+            algorithm=self.jwt_secret.ALGORITHM
+        )
+
+        return jti, token
     
     async def decode_token(self, token: str, secret: str) -> dict[str, Any]:
         try:
