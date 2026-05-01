@@ -1,56 +1,64 @@
 from langgraph.graph import StateGraph, END
 from models.models import State
-from functions.routers.routers import route_research, route_news, safety_protect
-from search.search import search
-from agent.agents import genertae_valid_question, news_selection, parse_news, site_parser, finaly_expert, safety_filter
+from functions.routers.routers import route_research, site_parser_route, safety_protect, news_selection_route
+from search.search import Search
+from agent.agents import agent_prompt_engineer, agent_news_selector, agent_news_parser, site_parser, agent_expert, agent_moderator
 
 
+search = Search()
 builder = StateGraph(State)
 
-builder.add_node("safety_filter", safety_filter)
-builder.add_node("generate_question", genertae_valid_question)
-builder.add_node("generate_news_selection", news_selection)
-builder.add_node("parse_news", parse_news)
+builder.add_node("agent_moderator", agent_moderator)
+builder.add_node("agent_prompt_engineer", agent_prompt_engineer)
+builder.add_node("agent_news_selection", agent_news_selector)
+builder.add_node("agent_news_parser", agent_news_parser)
 builder.add_node("search", search)
 builder.add_node("site_parser", site_parser)
-builder.add_node('expert', finaly_expert)
-builder.set_entry_point('safety_filter')
+builder.add_node("agent_expert", agent_expert)
 
-builder.add_edge("generate_question", "search")
-builder.add_edge("generate_news_selection", "site_parser")
-builder.add_edge("site_parser", "parse_news")
-builder.add_edge('parse_news', 'expert')
-builder.add_edge('expert', END)
+builder.set_entry_point('agent_moderator')
 builder.add_conditional_edges(
-    'safety_filter',
+    'agent_moderator',
     safety_protect,
     {
-        'ok': 'generate_question',
+        'ok': 'agent_prompt_engineer',
         'exit': END
     }
 )
-
-builder.add_conditional_edges(
+builder.add_edge("agent_prompt_engineer", "search")
+builder.add_conditional_edges( # Если поиск не дал результатов, то идем в агента-инжнера и даем ему текст, который говорит, что поиск не дал результатов
     'search',
     route_research,
     {
-    'ok': 'generate_news_selection', 
-    'retry': 'generate_question'
+    'ok': 'agent_news_selection', 
+    'retry': 'agent_prompt_engineer'
     }
 )
 
-builder.add_conditional_edges(
-    'site_parser',
-    route_news,
+builder.add_conditional_edges( # Если селектор не дал релевантных новостей, то мы идем в инженера и явно об этом указываем
+    'agent_news_selection',
+    news_selection_route,
     {
-        'ok': 'parse_news',
-        'retry': 'generate_question'
+        'ok': 'site_parser',
+        'retry': 'agent_prompt_engineer'
     }
 )
+
+builder.add_conditional_edges( # Если не удалось спарсить старница, то идем в нашу ноду и делаем запросы с Drission Page
+    'site_parser',
+    site_parser_route,
+    {
+        'ok': 'agent_news_parser',
+        'retry': 'site_parser'
+    }
+)
+
+builder.add_edge('agent_news_parser', 'agent_expert')
 
 graph = builder.compile()
 # graph_png = graph.get_graph(xray=True)
 # png_bytes = graph_png.draw_mermaid_png()
+
 
 # with open("agent.png", "wb") as f:
 #     f.write(png_bytes)

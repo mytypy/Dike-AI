@@ -12,14 +12,15 @@ class QuestionType(enum.Enum):
     NO_DATA = 'НЕТ ДАННЫХ'
     ERROR = 'ОШИБКА'
     
-    
+
+SETTINGS = AppSettings()
+
 MODEL_FOR_EXPERTING = 'Qwen/Qwen3-30B-A3B-Instruct-2507-FP8'
 MODEL_FOR_COLLECTING_DATA_FROM_SITES = MODEL_FOR_EXPERTING
 MODEL_FOR_PROMPT_ENGINEERING = MODEL_FOR_EXPERTING
 MODEL_FOR_NEWS_SELECTION = MODEL_FOR_EXPERTING
 
-SETTINGS = AppSettings()
-SEMAPHORE = asyncio.Semaphore(62)
+# SEMAPHORE = asyncio.Semaphore(62)
 FULL_URL = SETTINGS.LLM_URL.replace('|PORT_RUNPOD|', '8000')
 
 BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx"}
@@ -116,7 +117,6 @@ BLACKLIST = {
 
 BLACKLIST_SUFFIXES = tuple("." + domain for domain in BLACKLIST)
 BLOCKED_EXTENSIONS = ('.exe', '.zip', '.rar', '.pdf', '.docx') 
-CLEAN_WRAP_RE = re.compile(r'^[<\("]*|[>\)"\.,!?;:]*$')
 
 SAFETY_MESSAGE = """
 Ваш запрос не прошел нашу проверку на безопасность.
@@ -131,3 +131,17 @@ BREAKING_NEWS_WARNING = '''
 Информация в СМИ может быть неполной или опираться на непроверенные первоисточники.
 Данные могут измениться."
 '''
+
+FROM_NODE_MESSAGES = {
+    'search': "Оригинальный вопрос пользователя: '{start_query}'. Твой прошлый поисковый запрос '{engineer_response}' не дал никаких результатов в Google. Придумай СОВЕРШЕННО ДРУГОЙ, более широкий или альтернативный поисковый запрос.",
+    'news_selector': "Оригинальный вопрос пользователя: '{start_query}'. Твой прошлый поисковый запрос '{engineer_response}' не дал никаких результатов в Agnet Selector, он не смог подобрать релевантные новости под запрос пользователя.Придумай СОВЕРШЕННО ДРУГОЙ, более широкий или альтернативный поисковый запрос."
+}
+
+AGENT_SELECTOR_INPUT_DATA = """
+Вопрос пользователя: {user_question}
+
+Snippets List:
+{snippets}
+"""
+
+BASE_ERROR_MESSAGE = "Неудалось получить ответ от {agent}. Обратитесь к {admin}"

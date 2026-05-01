@@ -3,7 +3,8 @@ import logging
 import json
 from aio_pika.abc import AbstractRobustChannel, AbstractIncomingMessage
 from graph_st import graph
-from models.models import ExpertOpinion
+from models.agents_models import ExpertOpinion, FactForUser
+from models.models import State
 from constants.constants import SAFETY_MESSAGE
 from functions.redis.redis_con import redis
 from functions.dike_requests.bot_requests import send_response
@@ -14,7 +15,7 @@ async def run_agents(question: str, user_id: int):
     start = time.time()
     
     try:
-        final_state = await graph.ainvoke({'start_query': question, 'user_id': user_id})
+        final_state: State = await graph.ainvoke({'start_user_query': question, 'user_id': user_id})
     except Exception as er:
         end = time.time()
         time_response = end - start
@@ -29,7 +30,7 @@ async def run_agents(question: str, user_id: int):
         time_response = end - start
         
         if safety_result.is_safe:
-            facts_for_user = final_state['facts_for_user']
+            facts_for_user: FactForUser = final_state['facts_for_user']
             expert: ExpertOpinion = final_state['expert_opinion']
             sorted_facts = [i for i in facts_for_user if i['source_number'] in expert.facts_ids]
                         
@@ -56,6 +57,7 @@ async def on_message(message: AbstractIncomingMessage):
                             verdict=response['verdict'], confidence=response['confidence'])
     
     logging.info(f'ОТВЕТИЛ ЗА: {response['time_response']}')
+    
     if json_msg.get('from_out') == 'bot':
         await send_response(data={'expert': response['expert'],
                                   'time_response': response['time_response'],
@@ -64,7 +66,6 @@ async def on_message(message: AbstractIncomingMessage):
         
         await redis.delete(f"task:{json_msg['task_id']}_{user_id}")
     else:
-        
         await redis.set(f"task:{json_msg['task_id']}_{user_id}", question_id)
         await redis.expire(f"task:{json_msg['task_id']}_{user_id}", time=30)
     

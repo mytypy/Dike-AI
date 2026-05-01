@@ -6,11 +6,10 @@ from constants.constants import SETTINGS
 
 class Agent:
     
-    def __init__(self, agent_name: str, model_name: str, system_prompt: str, pydantic_object, url: str, debug: bool = True, **arguments):
+    def __init__(self, agent_name: str, model_name: str, system_prompt: str, pydantic_object, url: str, **arguments):
         self.model = model_name
         self.system_prompt = system_prompt
         self.agent_name = agent_name
-        self.is_debug = debug
         
         self.llm = ChatOpenAI(model=model_name,
                               base_url=url,
