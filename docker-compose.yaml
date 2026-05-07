@@ -137,6 +137,8 @@ services:
       - "2017:2017"
     volumes:
       - ./v2raya_data:/etc/v2raya
+    networks:
+      - dike_network
 
 networks:
   dike_network:
