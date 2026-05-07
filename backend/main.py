@@ -23,7 +23,7 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 
 
 origins = [
-    "https://dike-ai.ru",
+    "https://dike-ai.work.gd",
 ]
 
 app.add_middleware(
