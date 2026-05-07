@@ -135,6 +135,8 @@ services:
     restart: always
     ports:
       - "2017:2017"
+      - "127.0.0.1:20171:20171" # Пробрасываем HTTP-прокси локально
+      - "127.0.0.1:20172:20172" # Пробрасываем SOCKS5-прокси локально
     volumes:
       - ./v2raya_data:/etc/v2raya
     networks:
