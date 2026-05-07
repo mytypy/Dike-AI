@@ -10,7 +10,7 @@ export function UserProvider({ children }) {
   const [isAuthChecked, setIsAuthChecked] = useState(false);
   const [user, setUser] = useState(null);
 
-  const url = "https://dike-ai.work.gd";
+  const url = "https://dike-ai.work.gd/api";
   // -----------------------------
   // localStorage helpers
   // -----------------------------
