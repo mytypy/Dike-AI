@@ -43,7 +43,7 @@ export function UserProvider({ children }) {
 
       // 1. если токен есть → проверяем его
       if (token) {
-        const handshake = await HandShake('/auth/handshake/');
+        const handshake = await HandShake(url + '/auth/handshake/');
         console.log('Ответ от HandShake: ', handshake)
 
         if (handshake?.response === 'Ok') {
@@ -79,7 +79,7 @@ export function UserProvider({ children }) {
         return;
       }
 
-      const auth = await Auth('/auth/authorization/', initData);
+      const auth = await Auth(url + '/auth/authorization/', initData);
       console.log('Результат логина: ')
 
       if (auth?.accessToken) {
