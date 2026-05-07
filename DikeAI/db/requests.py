@@ -32,6 +32,14 @@ class Database:
     async def set_data(self, user_id: int, facts: list[dict] | str, expert: str, user_question: str, verdict: str, confidence: float) -> None:
         async with self.pool.acquire() as connection:
             async with connection.transaction():
+                
+                query_user = """
+                    INSERT INTO dike_user (user_id)
+                    VALUES ($1)
+                    ON CONFLICT (user_id) DO NOTHING;
+                """
+                await connection.execute(query_user, user_id)
+
                 category_type = await self.get_enum_name(name=verdict)
                 
                 fetch_row = await connection.fetchrow('SELECT news_type.question_category_id FROM news_type WHERE news_type.name = $1', category_type)
