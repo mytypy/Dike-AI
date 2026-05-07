@@ -61,9 +61,25 @@ export function UserProvider({ children }) {
         return;
       }
 
-      // 4. если токена нет → логинимся
-      const tg = window.Telegram.WebApp;
-      const initData = tg.initData; // Строка данных
+      // 4. если токена нет → логинимся через Telegram WebApp
+      const tg = window.Telegram?.WebApp;
+      if (!tg) {
+        console.error('Telegram WebApp SDK is not available');
+        setUser(null);
+        setIsAuthChecked(true);
+        return;
+      }
+
+      tg.ready();
+      const initData = tg.initData;
+
+      if (!initData) {
+        console.error('Telegram initData is empty');
+        setUser(null);
+        setIsAuthChecked(true);
+        return;
+      }
+
       const auth = await Auth('/auth/authorization/', initData);
       console.log('Результат логина: ')
 
