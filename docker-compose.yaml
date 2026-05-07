@@ -133,17 +133,18 @@ services:
   v2raya:
     image: mzz2017/v2raya
     restart: always
-    environment:
-      - V2RAYA_LISTEN_ADDRESS=0.0.0.0
-    ports:
-      - "2017:2017"
-      - "20171:20171" # Пробрасываем HTTP-прокси локально
-      - "20172:20172" # Пробрасываем SOCKS5-прокси локально
+    entrypoint: ["/entrypoint.sh"]          # ← подменяем entrypoint
     volumes:
       - ./v2raya_data:/etc/v2raya
+      - ./v2raya/entrypoint.sh:/entrypoint.sh  # ← монтируем скрипт
+    ports:
+      - "2017:2017"
+      - "20170:20170"
+      - "20171:20171"
+      - "20172:20172"
     networks:
       - dike_network
-
+      
 networks:
   dike_network:
 
