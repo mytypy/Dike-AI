@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 import redis.asyncio as aioredis
 from auth.auth import router as auth_router
@@ -20,7 +20,7 @@ async def lifespan(app: FastAPI):
     
     
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-
+api = APIRouter(prefix='/api')
 
 origins = [
     "https://dike-ai.work.gd",
@@ -53,5 +53,6 @@ async def check_task(task_id: str, auth = Depends(is_auth)):
     return {'status': status}
 
 
-app.include_router(auth_router)
-app.include_router(user_router)
+api.include_router(auth_router)
+api.include_router(user_router)
+app.include_router(api)
