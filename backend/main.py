@@ -35,14 +35,14 @@ app.add_middleware(
 )
 
 
-@app.get('/categories/')
+@api.get('/categories/')
 async def get_categories(_ = Depends(is_auth)):
     cat = [i.value.capitalize() for i in QuestionType]
     
     return cat
 
 
-@app.get('/status/{task_id}/')
+@api.get('/status/{task_id}/')
 async def check_task(task_id: str, auth = Depends(is_auth)):
     redis: aioredis.Redis = await app.state.redis
     status = await redis.get(f'task:{task_id}_{auth.get('sub')}')
