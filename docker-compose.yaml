@@ -134,12 +134,11 @@ services:
     image: mzz2017/v2raya
     restart: always
     environment:
-      - V2RAYA_ADDRESS=0.0.0.0:2017
-      - V2RAYA_V2RAY_BIN=/usr/local/bin/xray
+      - V2RAYA_LISTEN_ADDRESS=0.0.0.0
     ports:
       - "2017:2017"
-      - "20171:20171"
-      - "20172:20172"
+      - "20171:20171" # Пробрасываем HTTP-прокси локально
+      - "20172:20172" # Пробрасываем SOCKS5-прокси локально
     volumes:
       - ./v2raya_data:/etc/v2raya
     networks:
