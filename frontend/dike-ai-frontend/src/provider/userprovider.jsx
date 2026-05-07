@@ -10,8 +10,7 @@ export function UserProvider({ children }) {
   const [isAuthChecked, setIsAuthChecked] = useState(false);
   const [user, setUser] = useState(null);
 
-  const url = import.meta.env.VITE_API_URL;
-  console.log(url)
+  const url = "https://dike-ai.work.gd";
   // -----------------------------
   // localStorage helpers
   // -----------------------------
