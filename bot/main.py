@@ -7,13 +7,15 @@ from aiogram import Dispatcher, Bot
 from aiogram.types import Message, WebAppInfo, InlineKeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.filters.command import CommandStart
+from aiogram.client.session.aiohttp import AiohttpSession
 from settings.settings import BotSettings, AppSettings
 from settings.validation import SendData, FromTaskComplete
 from main_router import router as main_router
 
 
 bot_settings = BotSettings()
-bot = Bot(token=bot_settings.TOKEN)
+session = AiohttpSession(proxy="http://v2raya:20171")
+bot = Bot(token=bot_settings.TOKEN, session=session)
 app = FastAPI()
 
 

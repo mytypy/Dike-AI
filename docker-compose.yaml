@@ -130,6 +130,13 @@ services:
       options:
         max-size: "1m"
         max-file: "1"
+  v2raya:
+    image: mzz2017/v2raya
+    restart: always
+    ports:
+      - "2017:2017"
+    volumes:
+      - ./v2raya_data:/etc/v2raya
 
 networks:
   dike_network:
