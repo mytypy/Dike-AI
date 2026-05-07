@@ -19,16 +19,11 @@ async def lifespan(app: FastAPI):
         await app.state.redis.aclose()
     
     
-app = FastAPI(
-    lifespan=lifespan,
-    title="Dike AI API",
-    description="Описание API Dike AI",
-    version="1.0.0",
-    swagger_ui_parameters={"lang": "ru"}
-)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
 
 origins = [
-    "http://localhost:4173",
+    "https://dike-ai.ru",
 ]
 
 app.add_middleware(

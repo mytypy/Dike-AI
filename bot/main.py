@@ -4,9 +4,10 @@ from typing import List
 from fastapi import FastAPI
 import logging
 from aiogram import Dispatcher, Bot
-from aiogram.types import Message
+from aiogram.types import Message, WebAppInfo, InlineKeyboardButton
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.filters.command import CommandStart
-from settings.settings import BotSettings
+from settings.settings import BotSettings, AppSettings
 from settings.validation import SendData, FromTaskComplete
 from main_router import router as main_router
 
@@ -42,6 +43,15 @@ dp.include_router(main_router)
 
 @dp.message(CommandStart())
 async def start(message: Message):
+    settings = AppSettings()
+    
+    builder = InlineKeyboardBuilder()
+    builder.add(InlineKeyboardButton(
+        text="Открыть Mini App",
+        web_app=WebAppInfo(url=f"{settings.SERVER_URL}/")
+    ))
+    
+    
     await message.answer(
         text='''
 Привет! Я Dike AI — мультиагентная система верификации медиаконтента 🌐
@@ -58,7 +68,7 @@ async def start(message: Message):
 
 2. Полный функционал в WEB-версии
 Ты можешь зайти в WEB-версию и опробовать все возможности приложения.
-'''
+''', reply_markup=builder.as_markup()
     )
 
 

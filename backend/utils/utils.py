@@ -64,8 +64,9 @@ async def get_tokens(request: Request, user_id: int, auth: UserAuth):
         "refresh_token",
         refresh_token,
         httponly=True,
+        secure=True,
         samesite="lax",
-        secure=False,
+        path="/",
         max_age=expire_refresh_minutes * 60
     )
     

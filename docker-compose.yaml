@@ -45,6 +45,8 @@ services:
     container_name: dike_ai_backend
     ports:
       - "8011:8011"
+    env_file:
+      - .env
     build:
       context: backend/
       dockerfile: Dockerfile
@@ -52,14 +54,14 @@ services:
     networks:
       - dike_network
   
-  # frontend:
-  #   build:
-  #     context: ./frontend/dike-ai-frontend/
-  #     dockerfile: Dockerfile
-  #   ports:
-  #     - "4173:4173"
-  #   networks:
-  #     - dike_network
+  frontend:
+    build:
+      context: ./frontend/dike-ai-frontend/
+      dockerfile: Dockerfile
+    ports:
+      - "4173:4173"
+    networks:
+      - dike_network
       
   rabbitmq:
     # image: rabbitmq:3.13-alpine
