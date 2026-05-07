@@ -3,3 +3,4 @@ fastapi==0.134.0
 pydantic-settings==2.12.0
 uvicorn==0.41.0
 redis==7.2.1
+aiohttp-socks
