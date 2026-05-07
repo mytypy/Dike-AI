@@ -11,7 +11,7 @@ export function UserProvider({ children }) {
   const [user, setUser] = useState(null);
 
   const url = import.meta.env.VITE_API_URL;
-
+  console.log(url)
   // -----------------------------
   // localStorage helpers
   // -----------------------------
