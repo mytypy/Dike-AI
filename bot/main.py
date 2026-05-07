@@ -48,7 +48,7 @@ async def start(message: Message):
     builder = InlineKeyboardBuilder()
     builder.add(InlineKeyboardButton(
         text="Открыть Mini App",
-        web_app=WebAppInfo(url=f"{settings.SERVER_URL}/")
+        web_app=WebAppInfo(url=f"{settings.WEBAPP_URL}/")
     ))
     
     
