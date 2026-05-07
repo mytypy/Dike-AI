@@ -14,7 +14,7 @@ from main_router import router as main_router
 
 
 bot_settings = BotSettings()
-session = AiohttpSession(proxy="http://v2raya:20171")
+session = AiohttpSession(proxy="socks5://v2raya:20170")
 bot = Bot(token=bot_settings.TOKEN, session=session)
 app = FastAPI()
 
