@@ -64,8 +64,7 @@ services:
       - dike_network
       
   rabbitmq:
-    # image: rabbitmq:3.13-alpine
-    image: rabbitmq:3-management-alpine
+    image: rabbitmq:3.13-alpine
     container_name: rabbitmq
     ports:
       - "5672:5672"
