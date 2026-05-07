@@ -62,7 +62,9 @@ export function UserProvider({ children }) {
       }
 
       // 4. если токена нет → логинимся
-      const auth = await Auth('/auth/authorization/', 'qwdqwdqwdqwdqwd');
+      const tg = window.Telegram.WebApp;
+      const initData = tg.initData; // Строка данных
+      const auth = await Auth('/auth/authorization/', initData);
       console.log('Результат логина: ')
 
       if (auth?.accessToken) {

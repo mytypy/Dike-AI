@@ -13,14 +13,14 @@ router = APIRouter(prefix='/auth', tags=['Работа с авторизацие
 
 
 @router.post('/handshake/')
-async def handshake(request: Request, auth = Depends(is_auth)):    
+async def handshake(_ = Depends(is_auth)):    
     return JSONResponse({'response': 'Ok'})
 
 
 @router.post('/authorization/')
-async def auth_user(request: Request, data: InitData, session: AsyncSession = Depends(get_db_session), auth = Depends(UserAuth)):    
+async def auth_user(request: Request, data: InitData, session: AsyncSession = Depends(get_db_session), auth: UserAuth = Depends(UserAuth)):    
     try:
-        user_id = 1124518724
+        user_id = await auth.telegram_validate(init_data=data.model_dump())
     except Exception:
         return JSONResponse(content={'response': 'Вы передали не InitData!'})
     
