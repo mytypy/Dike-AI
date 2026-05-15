@@ -7,6 +7,7 @@ from modules.user.user import router as user_router
 from fastapi import Depends
 from utils.utils import is_auth
 from db.models import QuestionType
+from models.settings import AppSettings
 
 
 @asynccontextmanager
@@ -21,9 +22,10 @@ async def lifespan(app: FastAPI):
     
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 api = APIRouter(prefix='/api')
+settings = AppSettings()
 
 origins = [
-    "https://dike-ai.work.gd",
+    settings.DOMAIN
 ]
 
 app.add_middleware(
