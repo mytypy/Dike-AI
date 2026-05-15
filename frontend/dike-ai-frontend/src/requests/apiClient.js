@@ -2,7 +2,7 @@ import axios from "axios"
 
 
 const api = axios.create({
-  baseURL: "https://dike-ai.work.gd/api",
+  baseURL: "https://collegeboard.ru/api",
   withCredentials: true,
 })
 
