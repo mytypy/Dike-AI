@@ -173,7 +173,6 @@ cython_debug/
 .pypirc
 
 .docker-compose.yaml
-settings.yml
 settings.yaml
 .env
 .env.*
