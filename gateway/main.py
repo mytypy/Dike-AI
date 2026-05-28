@@ -41,7 +41,7 @@ app = FastAPI(lifespan=lifespan)
 
 @app.post('/send/')
 async def go_agents_task(data: SendData):
-    redis = app.state.redis
+    redis = app.state.redis.redis
     ttl, limit = await redis.check_or_set_limit(data.user_id)
     
     if not limit:
