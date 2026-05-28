@@ -8,11 +8,11 @@ export const defaultCategories = [
 ]
 
 export const styleTable = {
-    'Правда': ['true', '#22c55e'],
-    'Фейк': ['fake', '#ef4444'],
-    'Заблуждение': ['misconception', '#f59e0b'],
+    'Правда': ['true', '#22D17C'],
+    'Фейк': ['fake', '#FF5168'],
+    'Заблуждение': ['misconception', '#F5A524'],
     'Частичная правда': ['partial', '#5796F5'],
-    'Нет данных': ['nodata', '#8b9bc8'],
+    'Нет данных': ['nodata', '#9AABD8'],
     'Ошибка': ['error', '#EA61FF']
 }
 

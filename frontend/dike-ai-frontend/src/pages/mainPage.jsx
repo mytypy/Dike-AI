@@ -186,6 +186,15 @@ export default function Page() {
       {/* ── Главные компоненты ──────────────────────────────────────────── */}
       <main className="main">
         <div className="main-inner">
+          <section className="hero">
+            <span className="hero-eyebrow">Мультиагентная верификация</span>
+            <h1 className="hero-title">
+              Семантическая оценка <span className="hero-title-accent">достоверности</span> медиаконтента
+            </h1>
+            <p className="hero-sub">
+              Введите утверждение, новость или факт — система агентов проведёт проверку по источникам и вынесет вердикт.
+            </p>
+          </section>
           <TextForm formText={questionForm} onChange={formChange} sendForm={sendForm}/>
           {/* Карточки с статистикой */}
           {userData.userStats && (

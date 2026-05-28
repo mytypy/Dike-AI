@@ -23,9 +23,9 @@ export default function Statistic({stats}) {
               <div className="stat-card stat-card--true">
                 <div className="stat-card-icon">
                   <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                    <circle cx="14" cy="14" r="11" stroke="#22c55e" strokeWidth="1.8" opacity="0.4" />
-                    <circle cx="14" cy="14" r="7" stroke="#22c55e" strokeWidth="1.5" />
-                    <polyline points="10,14 13,17 18,11" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="14" cy="14" r="11" stroke="#22D17C" strokeWidth="1.8" opacity="0.4" />
+                    <circle cx="14" cy="14" r="7" stroke="#22D17C" strokeWidth="1.5" />
+                    <polyline points="10,14 13,17 18,11" stroke="#22D17C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
                 <span className="stat-card-number">{stats.stats['Правда']}</span>
@@ -36,10 +36,10 @@ export default function Statistic({stats}) {
               <div className="stat-card stat-card--fake">
                 <div className="stat-card-icon">
                   <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                    <circle cx="14" cy="14" r="11" stroke="#ef4444" strokeWidth="1.8" opacity="0.4" />
-                    <circle cx="14" cy="14" r="7" stroke="#ef4444" strokeWidth="1.5" />
-                    <line x1="11" y1="11" x2="17" y2="17" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" />
-                    <line x1="17" y1="11" x2="11" y2="17" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" />
+                    <circle cx="14" cy="14" r="11" stroke="#FF5168" strokeWidth="1.8" opacity="0.4" />
+                    <circle cx="14" cy="14" r="7" stroke="#FF5168" strokeWidth="1.5" />
+                    <line x1="11" y1="11" x2="17" y2="17" stroke="#FF5168" strokeWidth="2" strokeLinecap="round" />
+                    <line x1="17" y1="11" x2="11" y2="17" stroke="#FF5168" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </div>
                 <span className="stat-card-number">{stats.stats['Фейк']}</span>
@@ -50,10 +50,10 @@ export default function Statistic({stats}) {
               <div className="stat-card stat-card--misconception">
                 <div className="stat-card-icon">
                   <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                    <path d="M14 4 L25 23 H3 Z" stroke="#f59e0b" strokeWidth="1.8" strokeLinejoin="round" fill="none" opacity="0.4" />
-                    <path d="M14 6 L23.5 22 H4.5 Z" stroke="#f59e0b" strokeWidth="1.5" strokeLinejoin="round" fill="none" />
-                    <line x1="14" y1="12" x2="14" y2="17" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" />
-                    <circle cx="14" cy="20" r="1" fill="#f59e0b" />
+                    <path d="M14 4 L25 23 H3 Z" stroke="#F5A524" strokeWidth="1.8" strokeLinejoin="round" fill="none" opacity="0.4" />
+                    <path d="M14 6 L23.5 22 H4.5 Z" stroke="#F5A524" strokeWidth="1.5" strokeLinejoin="round" fill="none" />
+                    <line x1="14" y1="12" x2="14" y2="17" stroke="#F5A524" strokeWidth="2" strokeLinecap="round" />
+                    <circle cx="14" cy="20" r="1" fill="#F5A524" />
                   </svg>
                 </div>
                 <span className="stat-card-number">{stats.stats['Заблуждение']}</span>
@@ -78,10 +78,10 @@ export default function Statistic({stats}) {
               <div className="stat-card stat-card--nodata">
                 <div className="stat-card-icon">
                   <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                    <circle cx="14" cy="14" r="11" stroke="#8b9bc8" strokeWidth="1.8" opacity="0.4" />
-                    <circle cx="14" cy="14" r="7" stroke="#8b9bc8" strokeWidth="1.5" />
-                    <circle cx="14" cy="11.5" r="1.2" fill="#8b9bc8" />
-                    <path d="M14 14.5 Q13 16 14 18" stroke="#8b9bc8" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+                    <circle cx="14" cy="14" r="11" stroke="#9AABD8" strokeWidth="1.8" opacity="0.4" />
+                    <circle cx="14" cy="14" r="7" stroke="#9AABD8" strokeWidth="1.5" />
+                    <circle cx="14" cy="11.5" r="1.2" fill="#9AABD8" />
+                    <path d="M14 14.5 Q13 16 14 18" stroke="#9AABD8" strokeWidth="1.8" strokeLinecap="round" fill="none" />
                   </svg>
                 </div>
                 <span className="stat-card-number">{stats.stats['Нет данных']}</span>
