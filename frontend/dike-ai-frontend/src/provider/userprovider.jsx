@@ -52,15 +52,12 @@ export function UserProvider({ children }) {
           return;
         }
 
-        // 3. если всё упало — чистим
-        console.log('Все сломалось')
+        // 2. handshake провалился (токен истёк/невалиден) → чистим и идём в Telegram auth
+        console.log('Токен невалидный, переавторизация через Telegram')
         removeToken('accessToken');
-        setUser(null);
-        setIsAuthChecked(true);
-        return;
       }
 
-      // 4. если токена нет → логинимся через Telegram WebApp
+      // 3. логинимся через Telegram WebApp (как при отсутствии токена, так и после провала handshake)
       const tg = window.Telegram?.WebApp;
       if (!tg) {
         console.error('Telegram WebApp SDK is not available');
