@@ -1,0 +1,36 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class AppSettings(BaseSettings):
+    GATEWAY_SERVER_URL: str
+    DOMAIN: str
+    
+    model_config = SettingsConfigDict(env_file='app/main/.env', env_prefix='APP_', extra='ignore')
+    
+    
+class JWTSecret(BaseSettings):
+    ACCESS_TOKEN_SECRET: str
+    REFRESH_TOKEN_SECRET: str
+    ALGORITHM: str
+    ACCESS_TOKEN_EXPIRE_MINUTES: int
+    REFRESH_TOKEN_EXPIRE_MINUTES: int
+    
+    model_config = SettingsConfigDict(env_prefix="JWT_", extra='ignore', env_file='app/main/.env')
+    
+    
+class BotSecret(BaseSettings):
+    TOKEN: str
+    
+    model_config = SettingsConfigDict(env_prefix="BOT_", extra='ignore', env_file='app/main/.env')
+
+
+class DatabaseSettings(BaseSettings):
+    USER: str
+    PASSWORD: str
+    HOST: str
+    PORT: int
+    DB: str
+    PG_BOUNCER_PORT: int
+    PG_BOUNCER_HOST: str
+
+    model_config = SettingsConfigDict(env_prefix='POSTGRES_', env_file='app/main/.env', extra='ignore')
