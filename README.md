@@ -9,8 +9,8 @@ ports:
 
 читается как: «слушай на порту хоста 6432, и всё, что туда придёт, форварди на порт 5432 внутри контейнера».
 
-Личный ПК: localhost:6432 ──iptables DNAT──→ 172.18.0.3:5432 (pgbouncer)
-Личный ПК: localhost:5432 ──iptables DNAT──→ 172.18.0.2:5432 (postgres)
+- Личный ПК: localhost:6432 ──iptables DNAT──→ 172.18.0.3:5432 (pgbouncer)
+- Личный ПК: localhost:5432 ──iptables DNAT──→ 172.18.0.2:5432 (postgres)
 
 Почему здесь 6432, а не 5432?
 

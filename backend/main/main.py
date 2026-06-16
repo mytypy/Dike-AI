@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +15,17 @@ from db.config import cfg, engine
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [ %(filename)s:%(lineno)d ] %(levelname)s %(message)s")
+    access_logger = logging.getLogger("uvicorn.access")
+    
+    for handler in access_logger.handlers:
+        handler.setFormatter(
+            logging.Formatter(
+                "%(asctime)s %(levelname)s %(message)s",
+                "%Y-%m-%d %H:%M:%S"
+            )
+        )
+        
     app.state.redis = aioredis.Redis(host='redis', decode_responses=True)
     await cfg.wait_db(engine=engine, retries=15)
     await request.init()

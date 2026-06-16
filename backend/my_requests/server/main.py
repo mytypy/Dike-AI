@@ -1,3 +1,4 @@
+import logging
 from models.settings import AppSettings
 from .api_client import request
 
@@ -17,4 +18,6 @@ async def send_question(question: str, user_id: int):
             return await response.json()
     
     except Exception as error:
-        return {'error': f'Ответ от  API Gateway: {error}'}
+        logging.error(error)
+        
+        return {'error': 'Ошибка при задаче вопроса'}
