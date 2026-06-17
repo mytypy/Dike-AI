@@ -14,7 +14,7 @@ ENV PATH="/root/.local/bin:$PATH"
 RUN uv venv venv
 
 # Устанавливаем зависимости
-COPY requirements.txt .
+COPY main/requirements.txt .
 
 RUN uv pip install --system -r requirements.txt
 

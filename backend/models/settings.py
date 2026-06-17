@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class AppSettings(BaseSettings):
     GATEWAY_SERVER_URL: str
     DOMAIN: str
+    SECRET_HEADER: str
     
     model_config = SettingsConfigDict(env_file='app/main/.env', env_prefix='APP_', extra='ignore')
     

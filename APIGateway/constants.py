@@ -1,0 +1,2 @@
+EXPIRE = 60 * 30
+MAX_REQUESTS = 5

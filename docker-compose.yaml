@@ -1,9 +1,9 @@
 services:
   backend:
-    container_name: dike_ai_backend
+    container_name: backend
     ports:
       - "8000:8000" # Первый аргумент порта должен быть уникален, а второй может совпадать с другими любое кол-во раз
-    env_file:
+    env_file: # Для entrypoint.sh
       - backend/main/.env
     build:
       context: backend/
@@ -11,6 +11,14 @@ services:
     
     networks:
       - dike_network
+  
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      apigateway:
+        condition: service_started
+      redis:
+        condition: service_started
   
   redis:
     container_name: redis
@@ -27,8 +35,26 @@ services:
         max-size: "1m"
         max-file: "1"
   
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+    env_file:
+      - .env
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - dike_network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 5s
+      timeout: 15s
+      retries: 5
+
   database:
     image: postgres:17-alpine
+    container_name: database
     env_file:
       - backend/main/.env
     volumes:
@@ -81,18 +107,57 @@ services:
     networks:
       - dike_network
   
-#   dike-ai-gateway:
-#     container_name: APIgateway
-#     ports:
-#       - "8002:8002"
-#     build:
-#       context: gateway/
-#       dockerfile: Dockerfile
-#     networks:
-#       - dike_network
-#     depends_on:
-#       rabbitmq:
-#         condition: service_healthy
+  apigateway:
+    container_name: APIGateway
+    ports:
+      - "8002:8002"
+    build:
+      context: APIGateway/
+      dockerfile: Dockerfile
+    networks:
+      - dike_network
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      dike-ai:
+        condition: service_started
+  
+  dike-ai:
+    container_name: DikeAI
+    ports:
+      - "8001:8001"
+    build:
+      context: DikeAI/
+      dockerfile: Dockerfile 
+    networks:
+      - dike_network
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_started
+  
+  searxng:
+    container_name: searxng
+    image: docker.io/searxng/searxng:latest
+    restart: unless-stopped
+    networks:
+      - dike_network
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./searxng-docker/searxng:/etc/searxng:rw
+      - searxng-data:/var/cache/searxng:rw
+    environment:
+      - SEARXNG_BASE_URL=http://searxng:8080/
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+        max-file: "1"
+    depends_on:
+        dike-ai:
+          condition: service_started
       
 #   dike-ai-bot:
 #     container_name: DikeAI_bot
@@ -107,33 +172,6 @@ services:
 #       rabbitmq:
 #         condition: service_healthy
 
-#   dike-ai:
-#     container_name: DikeAI
-#     ports:
-#       - "8000:8000"
-#     build:
-#       context: DikeAI/
-#       dockerfile: Dockerfile 
-#     networks:
-#       - dike_network
-#     depends_on:
-#       rabbitmq:
-#         condition: service_healthy
-#       dike-ai-gateway:
-#         condition: service_started
-      
-#   backend:
-#     container_name: dike_ai_backend
-#     ports:
-#       - "8011:8011"
-#     env_file:
-#       - .env
-#     build:
-#       context: backend/
-#       dockerfile: Dockerfile
-    
-#     networks:
-#       - dike_network
   
 #   frontend:
 #     build:
@@ -143,65 +181,14 @@ services:
 #       - "4173:4173"
 #     networks:
 #       - dike_network
-      
-#   rabbitmq:
-#     image: rabbitmq:3.13-alpine
-#     container_name: rabbitmq
-#     ports:
-#       - "5672:5672"
-#       - "15672:15672"
-#     env_file:
-#       - .env
-#     volumes:
-#       - rabbitmq-data:/var/lib/rabbitmq
-#     networks:
-#       - dike_network
-#     healthcheck:
-#       test: ["CMD", "rabbitmq-diagnostics", "check_running"]
-#       interval: 5s
-#       timeout: 15s
-#       retries: 5
 
-#   database:
-#     image: postgres:17-alpine
-#     env_file:
-#       - .env
-#     volumes:
-#       - postgres_data:/var/lib/postgresql/data
-#     ports:
-#       - "5432:5432"
-#     healthcheck:
-#       test: ["CMD-SHELL", "pg_isready -d $POSTGRES_DB -U $POSTGRES_USER"]
-#       interval: 10s
-#       timeout: 10s
-#       retries: 5
-#     networks:
-#       - dike_network
 
-#   searxng:
-#     container_name: searxng
-#     image: docker.io/searxng/searxng:latest
-#     restart: unless-stopped
-#     networks:
-#       - dike_network
-#     ports:
-#       - "8080:8080"
-#     volumes:
-#       - ./searxng-docker/searxng:/etc/searxng:rw
-#       - searxng-data:/var/cache/searxng:rw
-#     environment:
-#       - SEARXNG_BASE_URL=http://searxng:8080/
-#     logging:
-#       driver: "json-file"
-#       options:
-#         max-size: "1m"
-#         max-file: "1"
 
 networks:
   dike_network:
 
 volumes:
   valkey-data2:
-  # searxng-data:
-  # rabbitmq-data:
+  searxng-data:
+  rabbitmq-data:
   postgres_data:
