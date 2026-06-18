@@ -2,6 +2,7 @@ from fastapi import Depends, Request, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from auth.auth_conf import UserAuth
 from starlette import status
+from db.models import QuestionType
 
 
 security = HTTPBearer()
@@ -47,3 +48,7 @@ async def is_refresh_token(request: Request, auth: UserAuth = Depends(UserAuth))
     await auth.check_jti(request=request, user_id=user_id, jti=jti, type_jti='refresh')
     
     return validate
+
+
+async def get_enum_name(name: str):
+    return [i.name for i in QuestionType if i.value == name.upper()][0]

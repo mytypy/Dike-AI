@@ -159,18 +159,18 @@ services:
         dike-ai:
           condition: service_started
       
-#   dike-ai-bot:
-#     container_name: DikeAI_bot
-#     ports:
-#       - "8001:8001"
-#     build:
-#       context: 'bot/'
-#       dockerfile: Dockerfile
-#     networks:
-#       - dike_network
-#     depends_on:
-#       rabbitmq:
-#         condition: service_healthy
+  bot:
+    container_name: DikeAI_bot
+    ports:
+      - "8005:8005"
+    build:
+      context: 'bot/'
+      dockerfile: Dockerfile
+    networks:
+      - dike_network
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
   
 #   frontend:

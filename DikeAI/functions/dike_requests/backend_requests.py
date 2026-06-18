@@ -21,7 +21,7 @@ async def set_user_new_in_db_request(user_id: int, facts: list[dict] | str, expe
     }
     
     try:
-        async with request.session.post(url=f'{backend_url}/api/set_user_new/', json=data, headers=headers) as response:
+        async with request.session.post(url=f'{backend_url}/api/user/set_user_new/', json=data, headers=headers) as response:
                 response = await response.json()
                 return response
             

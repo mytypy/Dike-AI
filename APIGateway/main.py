@@ -80,11 +80,11 @@ async def go_agents_task(data: SendData):
     redis_class = app.state.redis
     ttl, limit = await redis_class.check_or_set_limit(data.user_id)
     
-    if not limit:
-        minutes = ttl // 60
-        seconds = ttl % 60
+    # if not limit:
+    #     minutes = ttl // 60
+    #     seconds = ttl % 60
         
-        return JSONResponse(content={'error': f'Вы достигли лимита в запросах. Лимит 5 запросов в минуту. Подождите еще {minutes} минут {seconds} секунд.', 'time_response': 0, 'dev': 'ok'}, status_code=403)
+    #     return JSONResponse(content={'error': f'Вы достигли лимита в запросах. Лимит 5 запросов в минуту. Подождите еще {minutes} минут {seconds} секунд.', 'time_response': 0, 'dev': 'ok'}, status_code=403)
         
     redis_obj = app.state.redis.redis
     task_id = await set_task(send_data=data, redis=redis_obj, channel=app.state.channel, settings=app.state.settings)

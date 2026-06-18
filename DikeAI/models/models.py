@@ -12,6 +12,7 @@ from .agents_models import (
 class State(BaseModel):
     #---META STATE---
     user_id: int = Field(description='Telegram user_id', default_factory=int)
+    redis_task: str = Field(description='ID задачи дл смены статуса в redis', default_factory=str)
     start_user_query: str = Field(description='Стартовый вопрос пользователя', default_factory=str)
     counter: int = Field(default=0, description='Счетчик в роутере')
     #----------------

@@ -3,13 +3,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import insert, select, func, desc
 from db.models import User, Question, History, Source, NewsTypes
 from db.utils import db_errors_to_http
+from sqlalchemy.dialects.postgresql import insert as upsert
+from typing import Literal
 
 
 @db_errors_to_http
 async def set_user(user_id: int, session: AsyncSession) -> User:
-    await session.execute(insert(User).values(user_id=user_id))
-    await session.commit()
+    stmt = (
+        upsert(User)
+        .values(user_id=user_id)
+        .on_conflict_do_nothing(index_elements=["user_id"]) # Если конфликт с этим полем, то мы ничего не делаем
+        .returning(User.user_id) # Возваращаем user_id пользователя(1, 2, и т.п)
+    )
 
+    await session.execute(stmt)    
+    
 
 @db_errors_to_http
 async def get_user(user_id: int, session: AsyncSession) -> User:
@@ -190,4 +198,33 @@ async def get_questions_count(user_id: int, session: AsyncSession):
     response = await session.execute(query)
     
     return response.one()
+
+
+@db_errors_to_http
+async def get_category_id(category_name: Literal['ПРАВДА', 'ФЕЙК', 'ЗАБЛУЖДЕНИЕ', 'ЧАСТИЧНАЯ ПРАВДА', 'НЕТ ДАННЫХ', 'ОШИБКА'], session: AsyncSession):
+    query = select(NewsTypes.question_category_id).where(NewsTypes.name == category_name)
+    result = await session.execute(query)
     
+    return result.scalar()
+
+
+@db_errors_to_http
+async def set_question(user_question: str, expert: str, category_type_id: int, confidence: float, session: AsyncSession):
+    query = insert(Question).values(name=user_question, expert_response=expert, question_category_id=category_type_id, confidence=confidence).returning(Question.question_id)
+    result = await session.execute(query)
+        
+    return result.scalar()
+
+
+@db_errors_to_http
+async def set_history(user_id: int, question_id: int, session: AsyncSession):
+    query = insert(History).values(user_id=user_id, question_id=question_id)
+    
+    await session.execute(query)
+
+
+@db_errors_to_http
+async def set_sources(data_to_insert: list[dict], session: AsyncSession):
+    query = insert(Source).values(data_to_insert)
+    
+    await session.execute(query)

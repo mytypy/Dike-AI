@@ -29,6 +29,7 @@ async def auth_user(request: Request, data: InitData, session: AsyncSession = De
     
     if not user:
         await set_user(user_id, session=session)
+        await session.commit()
     
     response = await auth.get_tokens(request=request, user_id=user_id)
     

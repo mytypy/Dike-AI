@@ -18,4 +18,4 @@ RUN uv pip install --system -r requirements.txt
 
 COPY . .
 
-CMD [ "uvicorn", "--port", "8001", "--host", "0.0.0.0", "main:app" ]
+CMD [ "uvicorn", "--port", "8005", "--host", "0.0.0.0", "main:app" ]

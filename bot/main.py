@@ -5,11 +5,13 @@ from fastapi import FastAPI
 import logging
 from aiogram import Dispatcher, Bot
 from aiogram.types import Message, WebAppInfo, InlineKeyboardButton
+from aiogram.types.input_rich_message import InputRichMessage
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.filters.command import CommandStart
 from settings.settings import BotSettings, AppSettings
 from settings.validation import SendData, FromTaskComplete
 from main_router import router as main_router
+from constants import START_MESSAGE
 
 
 bot_settings = BotSettings()
@@ -51,25 +53,7 @@ async def start(message: Message):
         web_app=WebAppInfo(url=f"{settings.WEBAPP_URL}/")
     ))
     
-    
-    await message.answer(
-        text='''
-Привет! Я Dike AI — мультиагентная система верификации медиаконтента 🌐
-Помогаю бороться с фейками и кликбейтом.
-
-### Как это работает:
-
-1. Быстрая проверка из чата
-Ты можешь обратиться ко мне из любого чата с помощью команды:
-@dikeAIbot <новость/факт>
-
-После этого ты получишь вердикт эксперта без источников.
-Чтобы посмотреть источники, нужно перейти в WEB-версию.
-
-2. Полный функционал в WEB-версии
-Ты можешь зайти в WEB-версию и опробовать все возможности приложения.
-''', reply_markup=builder.as_markup()
-    )
+    await bot.send_rich_message(chat_id=message.chat.id, rich_message=InputRichMessage(markdown=START_MESSAGE)) # markdown формат, так как текст в этом формате, иначе был бы html
 
 
 @app.post('/send_action/')

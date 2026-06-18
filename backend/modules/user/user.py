@@ -1,12 +1,25 @@
 import asyncio
+import hmac
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import APIRouter, Depends
-from utils.utils import is_auth, re_type
+from fastapi import APIRouter, Depends, Request, HTTPException
+from utils.utils import is_auth, re_type, get_enum_name
 from db.config import get_db_session
-from my_requests.db.main import get_questions_count, get_user_history, get_user_question_response, get_user_sources, get_user_stats
-from models.validators import Query
+from my_requests.db.main import (
+        get_questions_count, get_user_history,
+        get_user_question_response,
+        get_user_sources,
+        get_user_stats, set_user,
+        get_category_id,
+        set_question,
+        set_history,
+        set_sources
+        )
+
+from models.validators import Query, FromDikeAI
+from models.settings import AppSettings
 from my_requests.server.main import send_question
+from starlette import status
 
 
 router = APIRouter(prefix='/user', tags=['Работа с пользователем'])
@@ -48,3 +61,31 @@ async def get_stats(auth = Depends(is_auth), session: AsyncSession = Depends(get
     stats = await asyncio.to_thread(re_type, stats_response)
     
     return {'question_count': count[0], 'stats': stats}
+
+
+@router.post('/set_user_new/')
+async def set_user_new_in_db(data: FromDikeAI, request: Request, session: AsyncSession = Depends(get_db_session)):
+    settings = AppSettings()    
+    from_dike_header = request.headers.get('secret-header', '')
+    
+    if not hmac.compare_digest(from_dike_header, settings.SECRET_HEADER):
+        raise HTTPException(detail='Неверный header', status_code=status.HTTP_403_FORBIDDEN)
+
+    async with session.begin(): # Если будет ROLLBACK, то выбросится исключение
+        user_id = data.user_id
+        
+        await set_user(user_id=user_id, session=session)
+        category = await get_enum_name(name=data.verdict)
+        
+        category_id = await get_category_id(category_name=category, session=session)
+        question_id = await set_question(user_question=data.user_question, expert=data.expert,
+                                         category_type_id=category_id, confidence=data.confidence,
+                                         session=session)
+        
+        await set_history(user_id=user_id, question_id=question_id, session=session)
+        
+        data_to_insert = [{'question_id': question_id, 'text': fact['text'], 'link': fact['link'], 'source_level': fact['source_number']} for fact in data.facts]
+        if data_to_insert:
+            await set_sources(data_to_insert=data_to_insert, session=session)
+    
+    return {'question_id': question_id}

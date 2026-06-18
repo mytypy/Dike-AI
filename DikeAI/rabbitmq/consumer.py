@@ -11,11 +11,11 @@ from functions.dike_requests.bot_requests import send_response
 from functions.redis.redis_con import redis
 
 
-async def run_agents(question: str, user_id: int):
+async def run_agents(question: str, user_id: int, redis_task: str):
     start = time.time()
     
     try:
-        final_state: State = await graph.ainvoke({'start_user_query': question, 'user_id': user_id})
+        final_state: State = await graph.ainvoke({'start_user_query': question, 'user_id': user_id, 'redis_task': redis_task})
     except Exception as er:
         end = time.time()
         time_response = end - start
@@ -52,6 +52,7 @@ async def on_message(message: AbstractIncomingMessage):
     logging.info(f'Сообщение пользователя с id: {user_id}\n{user_question[:50]}...')
     
     response = await run_agents(question=user_question, user_id=user_id, redis_task=redis_task)
+    logging.info(response)
     
     backend_response = await set_user_new_in_db_request(user_id=user_id, facts=response['facts'],
                             expert=response['expert'], user_question=user_question,
@@ -59,24 +60,24 @@ async def on_message(message: AbstractIncomingMessage):
     
     question_id: int | None = backend_response.get('question_id')
     
+    if json_msg.get('from_out') == 'bot':
+        await send_response(data={'expert': response['expert'],
+                                      'time_response': response['time_response'],
+                                      'inline_id': json_msg.get('inline_id')
+                                      }, path='send_data_from_complete_task')
+                        
     if question_id is None:
         await redis.redis.set(redis_task, 'Неудалось сохранить вашу новость в базе данных. Обратитесь к админу бота')
         await redis.redis.expire(redis_task, time=30)
         
         await message.nack(requeue=False)
+        
+        return
     
     logging.info(f'ОТВЕТИЛ ЗА: {response['time_response']}')
     
-    if json_msg.get('from_out') == 'bot':
-        await send_response(data={'expert': response['expert'],
-                                  'time_response': response['time_response'],
-                                  'inline_id': json_msg.get('inline_id')
-                                  }, path='send_data_from_complete_task')
-        
-        await redis.redis.delete(redis_task)
-    else:
-        await redis.redis.set(redis_task, question_id)
-        await redis.redis.expire(redis_task, time=30)
+    await redis.redis.set(redis_task, question_id)
+    await redis.redis.expire(redis_task, time=30)
     
     await message.ack()
     
