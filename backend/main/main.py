@@ -11,6 +11,7 @@ from db.models import QuestionType
 from models.settings import AppSettings
 from my_requests.server.api_client import request
 from db.config import cfg, engine
+from ..redis.redis import redis
 
 
 @asynccontextmanager
@@ -26,7 +27,7 @@ async def lifespan(app: FastAPI):
             )
         )
         
-    app.state.redis = aioredis.Redis(host='redis', decode_responses=True)
+    await redis.init()
     await cfg.wait_db(engine=engine, retries=15)
     await request.init()
     
@@ -62,11 +63,11 @@ async def get_categories(_ = Depends(is_auth)):
 
 @api.get('/status/{task_id}/')
 async def check_task(task_id: str, auth = Depends(is_auth)):
-    redis: aioredis.Redis = await app.state.redis
-    status = await redis.get(f'task:{task_id}_{auth.get('sub')}')
+    redi: aioredis.Redis = await redis.get_redis
+    status = await redi.get(f'task:{task_id}_{auth.get('sub')}')
     
     if status not in ('processing', None):
-        await redis.delete(f'task:{task_id}_{auth.get('sub')}')
+        await redi.delete(f'task:{task_id}_{auth.get('sub')}')
     
     return {'status': status}
 

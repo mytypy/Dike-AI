@@ -3,13 +3,9 @@ import uuid
 import logging
 from aiogram import Router, F
 from aiogram.types import (
-    Message,
     InlineQuery,
     InlineQueryResultArticle,
     InputTextMessageContent,
-    InlineKeyboardMarkup,
-    InlineKeyboardButton,
-    ChosenInlineResult,
     CallbackQuery
     )
 from keyboard.kb import fact_check_inline_button
@@ -53,7 +49,7 @@ async def inline_handler(inline_query: InlineQuery):
         return
     else:
         request_id = str(uuid.uuid4())
-        await redis.set(name=request_id, value=query, ex=20)
+        await redis.get_redis.set(name=request_id, value=query, ex=20)
         
         results = [
             InlineQueryResultArticle(
@@ -81,7 +77,7 @@ async def callback_handler(callback: CallbackQuery):
     request_id = callback.data.split("check:")[-1]
     inline_message_id = callback.inline_message_id
     
-    question = await redis.get(request_id)
+    question = await redis.get_redis.get(request_id)
     
     if not callback.inline_message_id:
         await callback.answer("Ошибка: нет inline_message_id", show_alert=True)

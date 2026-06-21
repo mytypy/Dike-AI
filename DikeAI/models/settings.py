@@ -17,11 +17,16 @@ class RabbitMqSettings(BaseSettings):
     DEFAULT_USER: str
     DEFAULT_PASS: str
     HOST: str
+    PORT: int
+    
     QUEUE: str
     ROUTING_KEY: str
     EXCHANGE: str
-    PORT: int
-        
+    
+    SET_USER_QUEUE: str
+    SET_USER_ROUTING_KEY: str
+    SET_USER_EXCHANGE: str
+    
     model_config = SettingsConfigDict(env_file='.env', env_prefix='RABBITMQ_', extra='ignore')
 
 

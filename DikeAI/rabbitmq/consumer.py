@@ -9,6 +9,7 @@ from constants.constants import SAFETY_MESSAGE
 from functions.dike_requests.backend_requests import set_user_new_in_db_request
 from functions.dike_requests.bot_requests import send_response
 from functions.redis.redis_con import redis
+from .settings import rabbitmq
 
 
 async def run_agents(question: str, user_id: int, redis_task: str):
@@ -82,11 +83,13 @@ async def on_message(message: AbstractIncomingMessage):
     await message.ack()
     
 
-async def consume_messages(channel: AbstractRobustChannel, queue_name: str, exchange_name: str, routing_key: str) -> None:    
-    await channel.set_qos(prefetch_count=10)
+async def consume_messages(queue_name: str, exchange_name: str, routing_key: str) -> None:    
+    consumer_channel: AbstractRobustChannel = await rabbitmq.get_consumer_channel
     
-    queue = await channel.declare_queue(name=queue_name, durable=True)
-    exchange = await channel.declare_exchange(name=exchange_name)
+    await consumer_channel.set_qos(prefetch_count=10)
+    
+    queue = await consumer_channel.declare_queue(name=queue_name, durable=True)
+    exchange = await consumer_channel.declare_exchange(name=exchange_name)
     
     await queue.bind(exchange, routing_key=routing_key)
     

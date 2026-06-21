@@ -35,3 +35,10 @@ class DatabaseSettings(BaseSettings):
     PG_BOUNCER_HOST: str
 
     model_config = SettingsConfigDict(env_prefix='POSTGRES_', env_file='app/main/.env', extra='ignore')
+    
+
+class RedisSettings(BaseSettings):
+    HOST: str
+    PORT: int
+    
+    model_config = SettingsConfigDict(env_prefix='REDIS_', env_file='app/main/.env', extra='ignore')

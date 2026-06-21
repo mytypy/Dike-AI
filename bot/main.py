@@ -1,6 +1,4 @@
 import asyncio
-import textwrap
-from typing import List
 from fastapi import FastAPI
 import logging
 from aiogram import Dispatcher, Bot
@@ -12,20 +10,12 @@ from settings.settings import BotSettings, AppSettings
 from settings.validation import SendData, FromTaskComplete
 from main_router import router as main_router
 from constants import START_MESSAGE
+from my_redis.redis_con import redis
 
 
 bot_settings = BotSettings()
 bot = Bot(token=bot_settings.TOKEN)
 app = FastAPI()
-
-
-async def split_for_telegram(text: str, limit: int = 4096) -> List:
-    return textwrap.wrap(
-        text,
-        width=limit,
-        break_long_words=True,
-        replace_whitespace=False
-    )
     
     
 @app.on_event('startup')
@@ -45,6 +35,7 @@ dp.include_router(main_router)
 
 @dp.message(CommandStart())
 async def start(message: Message):
+    await redis.init(retries_for_ping=10)
     settings = AppSettings()
     
     builder = InlineKeyboardBuilder()
