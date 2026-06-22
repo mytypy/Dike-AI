@@ -17,14 +17,14 @@ def re_type(stats: list):
     return response
 
 
-async def is_auth(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security), auth: UserAuth = Depends(UserAuth)):
+async def is_auth(credentials: HTTPAuthorizationCredentials = Depends(security), auth: UserAuth = Depends(UserAuth)):
     access_token = credentials.credentials
 
     if access_token is None:
         raise HTTPException(detail='Вы не передали access token', status_code=status.HTTP_400_BAD_REQUEST)
     
     validate = await auth.decode_token(access_token, secret=auth.jwt_secret.ACCESS_TOKEN_SECRET)
-    await auth.check_jti(request=request, user_id=int(validate.get('sub', -1)), jti=validate.get('jti', 'none'), type_jti='access')
+    await auth.check_jti(user_id=int(validate.get('sub', -1)), jti=validate.get('jti', 'none'), type_jti='access')
     
     return validate
 
@@ -45,7 +45,7 @@ async def is_refresh_token(request: Request, auth: UserAuth = Depends(UserAuth))
     user_id = int(validate.get('sub', -1))
     jti = validate.get('jti', '')
     
-    await auth.check_jti(request=request, user_id=user_id, jti=jti, type_jti='refresh')
+    await auth.check_jti(user_id=user_id, jti=jti, type_jti='refresh')
     
     return validate
 

@@ -32,9 +32,15 @@ from functions.dike_requests.site_requests import parse_text
 from functions.chunks.chunkers import make_chunks_and_go_model
 from agent.agent import Agent
 from agent.error import ai_retryies
+from functions.redis.redis_con import redis
 
 
-async def agent_expert(state: State):    
+async def agent_expert(state: State):
+    task_id = state.redis_task
+                
+    rediss = await redis.get_redis
+    await rediss.set(task_id, '6|Expert')
+        
     agent = Agent(agent_name='Expert', model_name=MODEL_FOR_EXPERTING,
                   system_prompt=SYSTEM_PROMPT_FOR_EXPERT,
                   pydantic_object=ExpertOpinion,
@@ -72,6 +78,11 @@ async def agent_news_parser(state: State):
     """
     News Parser - это агент, который парсит текст с сайтов
     """
+    task_id = state.redis_task
+                
+    rediss = await redis.get_redis
+    await rediss.set(task_id, '5|News_parser')
+    
     from_exctraction = []
 
     agent = Agent(agent_name='News Parser', model_name=MODEL_FOR_COLLECTING_DATA_FROM_SITES, system_prompt=SYSTEM_PROMPT_EXCTRACTOR,
@@ -116,6 +127,11 @@ async def agent_news_selector(state: State):
     """
     News Selector - это агент, который отбирает новости под вопрос пользователя
     """
+    task_id = state.redis_task
+            
+    rediss = await redis.get_redis
+    await rediss.set(task_id, '4|News_selector')
+    
     agent = Agent(agent_name='News Selector', model_name=MODEL_FOR_NEWS_SELECTION, system_prompt=SYSTEM_PROMPT_FOR_NEWS_SELECTION,
                   pydantic_object=ResultsOutput,
                   url=FULL_URL,
@@ -147,6 +163,10 @@ async def agent_prompt_engineer(state: State):
     Prompt engineer - это агент, который переформулировывает вопрос пользователя под поисковик
     """
     prev_noda = state.prev_noda
+    task_id = state.redis_task
+        
+    rediss = await redis.get_redis
+    await rediss.set(task_id, '2|Prompt_engineer')
     
     if prev_noda == 'search' or prev_noda == 'news_selector':
         query = FROM_NODE_MESSAGES[prev_noda].format(start_query=state.start_user_query, engineer_response=state.query.response)
@@ -175,6 +195,10 @@ async def agent_moderator(state: State):
     Moderator - это агент, который отклоняет опасные или вопросы, которые не подходят по теме
     """
     query = state.start_user_query
+    task_id = state.redis_task
+    
+    rediss = await redis.get_redis
+    await rediss.set(task_id, '1|Moderator')
     
     agent = Agent(agent_name='Moderator', model_name=MODEL_FOR_PROMPT_ENGINEERING, system_prompt=SYSTEM_PROMPT_FOR_MODERATOR,
                   pydantic_object=SafetyOutput,

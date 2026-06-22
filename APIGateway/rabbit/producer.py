@@ -8,7 +8,9 @@ from models.validation import SendData
 from models.settings import AppSettings
 
 
-async def set_task(send_data: SendData, redis: aioredis.Redis, channel: AbstractRobustChannel, settings: AppSettings):
+async def set_task(send_data: SendData, redis: aioredis.Redis, channel: AbstractRobustChannel):
+    settings = AppSettings()
+    
     task_id = str(uuid.uuid4())
     user_id = send_data.user_id
     

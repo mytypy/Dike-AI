@@ -12,6 +12,9 @@ async def on_message(message: AbstractIncomingMessage):
     data: dict = json.loads(un_decoded_data)
     user_taks_id_in_redis = data['task_id']
     redis = rediss.redis
+    user_id = data['user_id']
+    
+    logging.info(f'Принял задачу на вставку от пользователя {user_id}')
     
     try:
         async with SessionMaker() as session:
@@ -33,9 +36,10 @@ async def on_message(message: AbstractIncomingMessage):
                     await set_sources(data_to_insert=data_to_insert, session=session)
                     
     except Exception as er:
-        logging.error(f'Возникла ошибка при вставке истории пользователя. Ошибка: {er}')
+        logging.error(f'Возникла ошибка при вставке истории пользователя {user_id}. Ошибка: {er}')
         await message.nack(requeue=True)
-        
+    
+    logging.info(f'Вставка для пользователя {user_id} прошла успешно')
     await redis.set(user_taks_id_in_redis, question_id, ex=45)
     
     await message.ack()    

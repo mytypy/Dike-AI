@@ -31,15 +31,15 @@ async def auth_user(request: Request, data: InitData, session: AsyncSession = De
         await set_user(user_id, session=session)
         await session.commit()
     
-    response = await auth.get_tokens(request=request, user_id=user_id)
+    response = await auth.get_tokens(user_id=user_id)
     
     return response
 
 
 @router.post('/refresh/')
-async def refresh_tokens(request: Request, refresh = Depends(is_refresh_token), auth: UserAuth = Depends(UserAuth)):
+async def refresh_tokens(refresh = Depends(is_refresh_token), auth: UserAuth = Depends(UserAuth)):
     user_id = int(refresh.get('sub'))
     
-    response = await auth.get_tokens(request=request, user_id=user_id)
+    response = await auth.get_tokens(user_id=user_id)
     
     return response 

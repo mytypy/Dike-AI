@@ -1,10 +1,11 @@
 from typing import Any, Literal
-from fastapi import HTTPException, status, Request
+from fastapi import HTTPException, status
 from fastapi.responses import JSONResponse
 from urllib.parse import unquote
 from datetime import timedelta, datetime, timezone
 from models.settings import JWTSecret, BotSecret
 import redis.asyncio as aioredis
+from my_redis.redis import redis as my_redis
 
 import json
 import uuid
@@ -65,15 +66,15 @@ class UserAuth:
         
         return token
 
-    async def get_tokens(self, request: Request, user_id: int):
+    async def get_tokens(self, user_id: int):
         expire_access_minutes = self.jwt_secret.ACCESS_TOKEN_EXPIRE_MINUTES
         expire_refresh_minutes = self.jwt_secret.REFRESH_TOKEN_EXPIRE_MINUTES
         
         jti_access, access_token = await self.create_acess_token(user_id=user_id, expire_minutes=expire_access_minutes)
         jti_refresh, refresh_token = await self.create_refresh_token(user_id=user_id, expire_minutes=expire_refresh_minutes)
         
-        await self.set_jti(request=request, user_id=user_id, jti=jti_access, time_expire=expire_access_minutes * 60, type_jti='access')
-        await self.set_jti(request=request, user_id=user_id, jti=jti_refresh, time_expire=expire_refresh_minutes * 60, type_jti='refresh')
+        await self.set_jti(user_id=user_id, jti=jti_access, time_expire=expire_access_minutes * 60, type_jti='access')
+        await self.set_jti(user_id=user_id, jti=jti_refresh, time_expire=expire_refresh_minutes * 60, type_jti='refresh')
         
         response = JSONResponse(content={'accessToken': access_token})
         response.set_cookie(
@@ -88,8 +89,8 @@ class UserAuth:
         
         return response 
 
-    async def check_jti(self, request: Request, user_id: int, jti: str, type_jti: Literal['access', 'refresh']):
-        redis: aioredis.Redis = request.app.state.redis
+    async def check_jti(self, user_id: int, jti: str, type_jti: Literal['access', 'refresh']):
+        redis: aioredis.Redis = await my_redis.get_redis
         
         key = f'{user_id}_{type_jti}_jti'
         
@@ -98,8 +99,8 @@ class UserAuth:
         if redis_jti != jti and redis_jti is not None:
             raise HTTPException(detail=f'Это не актуальный {type_jti.title()} Token', status_code=status.HTTP_403_FORBIDDEN)
 
-    async def set_jti(self, request: Request, user_id: int, jti: str, time_expire: int, type_jti: Literal['access', 'refresh']):
-        redis: aioredis.Redis = request.app.state.redis
+    async def set_jti(self, user_id: int, jti: str, time_expire: int, type_jti: Literal['access', 'refresh']):
+        redis: aioredis.Redis = await my_redis.get_redis
         key = f'{user_id}_{type_jti}_jti'
         
         await redis.delete(key)

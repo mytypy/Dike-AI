@@ -16,6 +16,7 @@ from functions.functions import concat_sites_names
 from models.models import State
 from models.settings import SearXNGSettings
 from constants.constants import CORE_SITES, POOL_SITES
+from functions.redis.redis_con import redis
 
 
 class Search:
@@ -42,6 +43,11 @@ class Search:
         return results
         
     async def __call__(self, state: State):
+        task_id = state.redis_task
+                
+        rediss = await redis.get_redis
+        await rediss.set(task_id, '3|Searcher')
+            
         headers = real_headers()
         wrapper = SearxSearchWrapper(searx_host=f'http://{self.settings.HOST}:{self.settings.PORT}', headers=headers)
         tm_filt = state.query.time_range
