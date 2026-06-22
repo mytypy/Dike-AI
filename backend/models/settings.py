@@ -42,3 +42,16 @@ class RedisSettings(BaseSettings):
     PORT: int
     
     model_config = SettingsConfigDict(env_prefix='REDIS_', env_file='app/main/.env', extra='ignore')
+    
+
+class RabbitMqSettings(BaseSettings):
+    DEFAULT_USER: str
+    DEFAULT_PASS: str
+    HOST: str
+    PORT: int
+    
+    SET_USER_QUEUE: str
+    SET_USER_ROUTING_KEY: str
+    SET_USER_EXCHANGE: str
+    
+    model_config = SettingsConfigDict(env_file='app/main/.env', env_prefix='RABBITMQ_', extra='ignore')

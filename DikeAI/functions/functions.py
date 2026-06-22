@@ -1,4 +1,3 @@
-import logging
 from typing import List
 from models.agents_models import NewsAnalyzeItem
 

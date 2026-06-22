@@ -14,12 +14,15 @@ class Redis:
             logging.info(f"Пробуем подклчюиться к Redis. Попытка №{i}")
             try:
                 await redis.redis.ping()
+                logging.info('Успешно подключились к Redis!')
+                
                 break
-            
             except Exception as er:
                 logging.error(f'Неудалось подключиться к Redis: {er}')
         else:
             raise RuntimeError('Неудалось подключиться к Redis')
+        
+        logging.info('Успешно подключились к Redis!')
     
     @property
     async def get_redis(self) -> aioredis.Redis:

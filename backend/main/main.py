@@ -1,3 +1,11 @@
+import sys
+from pathlib import Path
+
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.append(str(BASE_DIR))
+
+
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, APIRouter
@@ -11,13 +19,23 @@ from db.models import QuestionType
 from models.settings import AppSettings
 from my_requests.server.api_client import request
 from db.config import cfg, engine
-from ..redis.redis import redis
+from my_redis.redis import redis
+from rabbitmq.settings import rabbitmq
+from rabbitmq.consumer import consume_messages
+from models.settings import RabbitMqSettings
 
 
+class MetricsFilter(logging.Filter):
+    def filter(self, record):
+        return "/health/" not in record.getMessage()
+    
+    
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    settings = RabbitMqSettings()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [ %(filename)s:%(lineno)d ] %(levelname)s %(message)s")
     access_logger = logging.getLogger("uvicorn.access")
+    access_logger.addFilter(MetricsFilter())
     
     for handler in access_logger.handlers:
         handler.setFormatter(
@@ -26,15 +44,22 @@ async def lifespan(app: FastAPI):
                 "%Y-%m-%d %H:%M:%S"
             )
         )
-        
+    
     await redis.init()
+    
     await cfg.wait_db(engine=engine, retries=15)
     await request.init()
+    
+    await rabbitmq.init(retries_for_connect=10, retries_for_channels=5)
+    await consume_messages(channel=await rabbitmq.get_channel, queue_name=settings.SET_USER_QUEUE,
+                           exchange_name=settings.SET_USER_EXCHANGE, routing_key=settings.SET_USER_ROUTING_KEY)
     
     try:
         yield
     finally:
-        await app.state.redis.aclose()
+        await redis.get_redis.close()
+        await rabbitmq.close()
+        await engine.dispose()
     
     
 app = FastAPI(lifespan=lifespan)
@@ -52,6 +77,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get('/health/')
+async def healtcheck():
+    return 'ok'
 
 
 @api.get('/categories/')

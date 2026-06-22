@@ -20,6 +20,8 @@ class Redis:
                 logging.error(f'Неудалось подключиться к Redis: {er}')
         else:
             raise RuntimeError('Неудалось подключиться к Redis')
+        
+        logging.info('Успешно подключились к Redis!')
     
     @property
     async def get_redis(self) -> aioredis.Redis:

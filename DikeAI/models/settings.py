@@ -23,7 +23,6 @@ class RabbitMqSettings(BaseSettings):
     ROUTING_KEY: str
     EXCHANGE: str
     
-    SET_USER_QUEUE: str
     SET_USER_ROUTING_KEY: str
     SET_USER_EXCHANGE: str
     

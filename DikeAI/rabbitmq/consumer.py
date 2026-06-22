@@ -6,10 +6,9 @@ from graph_st import graph
 from models.agents_models import ExpertOpinion, FactForUser
 from models.models import State
 from constants.constants import SAFETY_MESSAGE
-from functions.dike_requests.backend_requests import set_user_new_in_db_request
 from functions.dike_requests.bot_requests import send_response
-from functions.redis.redis_con import redis
 from .settings import rabbitmq
+from .producer import set_user_producer
 
 
 async def run_agents(question: str, user_id: int, redis_task: str):
@@ -53,32 +52,18 @@ async def on_message(message: AbstractIncomingMessage):
     logging.info(f'Сообщение пользователя с id: {user_id}\n{user_question[:50]}...')
     
     response = await run_agents(question=user_question, user_id=user_id, redis_task=redis_task)
-    logging.info(response)
     
-    backend_response = await set_user_new_in_db_request(user_id=user_id, facts=response['facts'],
+    await set_user_producer(user_id=user_id, facts=response['facts'],
                             expert=response['expert'], user_question=user_question,
-                            verdict=response['verdict'], confidence=response['confidence'])
-    
-    question_id: int | None = backend_response.get('question_id')
-    
+                            verdict=response['verdict'], confidence=response['confidence'], task_id=redis_task)
+        
     if json_msg.get('from_out') == 'bot':
         await send_response(data={'expert': response['expert'],
                                       'time_response': response['time_response'],
                                       'inline_id': json_msg.get('inline_id')
                                       }, path='send_data_from_complete_task')
-                        
-    if question_id is None:
-        await redis.redis.set(redis_task, 'Неудалось сохранить вашу новость в базе данных. Обратитесь к админу бота')
-        await redis.redis.expire(redis_task, time=30)
-        
-        await message.nack(requeue=False)
-        
-        return
     
     logging.info(f'ОТВЕТИЛ ЗА: {response['time_response']}')
-    
-    await redis.redis.set(redis_task, question_id)
-    await redis.redis.expire(redis_task, time=30)
     
     await message.ack()
     

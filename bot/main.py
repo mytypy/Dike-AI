@@ -13,6 +13,11 @@ from constants import START_MESSAGE
 from my_redis.redis_con import redis
 
 
+class MetricsFilter(logging.Filter):
+    def filter(self, record):
+        return "/health/" not in record.getMessage()
+    
+    
 bot_settings = BotSettings()
 bot = Bot(token=bot_settings.TOKEN)
 app = FastAPI()
@@ -21,12 +26,30 @@ app = FastAPI()
 @app.on_event('startup')
 async def lifespan():
     logging.basicConfig(level=logging.INFO)
+    access_logger = logging.getLogger("uvicorn.access")
+    access_logger.addFilter(MetricsFilter())
+    
+    for handler in access_logger.handlers:
+            handler.setFormatter(
+                logging.Formatter(
+                    "%(asctime)s %(levelname)s %(message)s",
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            )
+            
+    await redis.init(retries_for_ping=10)
+
     asyncio.create_task(dp.start_polling(bot))
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
     await bot.session.close()
+
+
+@app.get('/health/')
+async def healtcheck():
+    return 'ok'
     
 
 dp = Dispatcher()
@@ -35,7 +58,6 @@ dp.include_router(main_router)
 
 @dp.message(CommandStart())
 async def start(message: Message):
-    await redis.init(retries_for_ping=10)
     settings = AppSettings()
     
     builder = InlineKeyboardBuilder()

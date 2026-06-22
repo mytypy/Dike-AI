@@ -1,6 +1,6 @@
 import logging
 import redis.asyncio as aioredis
-from ..models.settings import RedisSettings
+from models.settings import RedisSettings
 
 
 class Redis:
@@ -13,16 +13,18 @@ class Redis:
         for i in range(1, retries_for_ping + 1):
             logging.info(f"Пробуем подклчюиться к Redis. Попытка №{i}")
             try:
-                await redis.redis.ping()
+                await self.redis.ping()
+                
                 break
-            
             except Exception as er:
                 logging.error(f'Неудалось подключиться к Redis: {er}')
         else:
             raise RuntimeError('Неудалось подключиться к Redis')
+        
+        logging.info('Успешно подключились к Redis!')
     
     @property
-    async def get_redis(self) -> aioredis.Redis:
+    async def get_redis(self):
         return self.redis
     
     async def close(self):

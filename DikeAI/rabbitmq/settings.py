@@ -1,7 +1,7 @@
 import aio_pika
 import logging
 from aio_pika.abc import AbstractRobustConnection
-from ..models.settings import RabbitMqSettings
+from models.settings import RabbitMqSettings
 
 
 class RabbitMQClient:
@@ -19,10 +19,13 @@ class RabbitMQClient:
     async def __connect(self, retries_for_connect: int):
         for i in range(1, retries_for_connect + 1):
             logging.info(f'Пробуем подключиться к RabbitMQ. Попытка №{i}')
+            connection = None
+            
             try:
-                connection = await self.__get_connection(host=self.settings.HOST, port=self.settings.PORT,
+                connection: AbstractRobustConnection | None = await self.__get_connection(host=self.settings.HOST, port=self.settings.PORT,
                                                       login=self.settings.DEFAULT_USER, password=self.settings.DEFAULT_PASS)
-                return connection
+                
+                break
             except Exception as er:
                 if connection:
                     await connection.close()
@@ -30,8 +33,11 @@ class RabbitMQClient:
                 logging.error(f'Ошибка при подключении. Ошибка: {er}')
         else:
             raise RuntimeError('Неудалось подключиться к RabbitMQ')
-    
-    
+        
+        logging.info('Успешно подключились к RabbitMQ!')
+        
+        return connection
+            
     async def __create_channels(self, retries_for_channels: int):
         for i in range(1, retries_for_channels + 1):
             logging.info(f'Пробуем создать каналы RabbitMQ. Попытка №{i}')
@@ -49,8 +55,10 @@ class RabbitMQClient:
         else:
             raise RuntimeError('Неудалось создать каналы RabbitMQ')
         
+        logging.info('Успешно создали каналы в RabbitMQ!')
+        
     async def init(self, retries_for_connect: int = 10, retries_for_channels: int = 5):        
-        self.__connection = self.__connect(retries_for_connect=retries_for_connect)
+        self.__connection = await self.__connect(retries_for_connect=retries_for_connect)
         await self.__create_channels(retries_for_channels=retries_for_channels)
     
     @property

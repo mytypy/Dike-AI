@@ -2,7 +2,7 @@ import logging
 import asyncio
 
 
-from models.agents_models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, ContentAnalysis, ExpertOpinion, SafetyOutput
+from models.agents_models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, ExpertOpinion, SafetyOutput
 from models.models import State
 from constants.constants import ( 
     MODEL_FOR_PROMPT_ENGINEERING,
@@ -24,7 +24,6 @@ from constants.prompts import (
     SYSTEM_PROMPT_FOR_MODERATOR
 )
 from functions.functions import(
-    format_snippets,
     format_snippets,
     get_news,
     union_context_for_expert

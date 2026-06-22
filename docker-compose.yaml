@@ -11,14 +11,20 @@ services:
     
     networks:
       - dike_network
-  
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
     depends_on:
       rabbitmq:
         condition: service_healthy
       apigateway:
-        condition: service_started
+        condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
   
   redis:
     container_name: redis
@@ -34,6 +40,11 @@ services:
       options:
         max-size: "1m"
         max-file: "1"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
   
   rabbitmq:
     image: rabbitmq:3.13-alpine
@@ -116,11 +127,18 @@ services:
       dockerfile: Dockerfile
     networks:
       - dike_network
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
     depends_on:
       rabbitmq:
         condition: service_healthy
       dike-ai:
-        condition: service_started
+        condition: service_healthy
   
   dike-ai:
     container_name: DikeAI
@@ -131,11 +149,18 @@ services:
       dockerfile: Dockerfile 
     networks:
       - dike_network
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
     depends_on:
       rabbitmq:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
   
   searxng:
     container_name: searxng
@@ -157,7 +182,7 @@ services:
         max-file: "1"
     depends_on:
         dike-ai:
-          condition: service_started
+          condition: service_healthy
       
   bot:
     container_name: DikeAI_bot
@@ -168,10 +193,16 @@ services:
       dockerfile: Dockerfile
     networks:
       - dike_network
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8005/health/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
     depends_on:
       rabbitmq:
         condition: service_healthy
-
   
 #   frontend:
 #     build:
@@ -181,7 +212,6 @@ services:
 #       - "4173:4173"
 #     networks:
 #       - dike_network
-
 
 
 networks:
