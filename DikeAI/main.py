@@ -49,6 +49,7 @@ async def lifespan(app: FastAPI):
     finally:
         await redis.close()
         await rabbitmq.close()
+        await request.session.close()
 
     
 app = FastAPI(lifespan=lifespan)

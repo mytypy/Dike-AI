@@ -11,6 +11,7 @@ from settings.validation import SendData, FromTaskComplete
 from main_router import router as main_router
 from constants import START_MESSAGE
 from my_redis.redis_con import redis
+from my_request.request_client import request
 
 
 class MetricsFilter(logging.Filter):
@@ -38,8 +39,16 @@ async def lifespan():
             )
             
     await redis.init(retries_for_ping=10)
+    await request.init()
 
     asyncio.create_task(dp.start_polling(bot))
+    
+    try:
+        yield
+    finally:
+        await redis.close()
+        await request.session.close()
+        await bot.close()
 
 
 @app.on_event("shutdown")
