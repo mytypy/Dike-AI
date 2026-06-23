@@ -1,5 +1,5 @@
-from aiohttp import ClientSession, ClientTimeout
 from settings.settings import AppSettings
+from my_request.request_client import request
 
 
 async def send_question(question: str, inline_id: int, user_id: int):
@@ -14,9 +14,8 @@ async def send_question(question: str, inline_id: int, user_id: int):
     }
     
     try:
-        async with ClientSession(timeout=ClientTimeout(total=100)) as session:
-            async with session.post(url=f'{base_url}/send/', json=data) as response:
-                return await response.json()
+        async with request.session.post(url=f'{base_url}/send/', json=data) as response:
+            return await response.json()
     
     except Exception:
         return {'error': 'В данный момент система DikeAI не работает. Приносим свои извинения :('}
