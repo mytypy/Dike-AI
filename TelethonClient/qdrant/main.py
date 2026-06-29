@@ -11,7 +11,7 @@ from typing import Literal # noqa: E402
 
 from models.settings import QdrantSettings # noqa: E402
 from qdrant_client import AsyncQdrantClient, models # noqa: E402
-from my_request.server.request_client import request  # noqa: E402
+from my_request.request_client import request  # noqa: E402
 from constants import DENSE_SIZE # noqa: E402
 
 
@@ -19,7 +19,7 @@ class Qdrant:
 
     def __init__(self):
         self.settings = QdrantSettings()
-        self.url = f'http://localhost:{self.settings.PORT}'
+        self.url = f'http://{self.settings.HOST}:{self.settings.PORT}'
         self.collection_name: str | None = None
         self.client = AsyncQdrantClient(url=self.url)
     
@@ -36,10 +36,10 @@ class Qdrant:
                         
             await asyncio.sleep(1)
         else:
-            RuntimeError('Неудалось подключиться к Qdrant!')
+            raise RuntimeError('Неудалось подключиться к Qdrant!')
 
     async def create_collection(self, collection_name: str) -> None:
-        await self.client.delete_collection(collection_name=collection_name)
+        # await self.client.delete_collection(collection_name=collection_name)
         exists = await self.client.collection_exists(collection_name=collection_name)
         
         if not exists:
@@ -82,23 +82,23 @@ class Qdrant:
             ]
         )
 
-    async def search_news(self, dense: list[float], sparse: dict[Literal['indices', 'values'], int|float]) -> list[dict]:
+    async def search_news(self, dense: list[float], sparse: dict[Literal['indices', 'values'], int|float], count: int = 15) -> list[dict]:
         response = await self.client.query_points(
             collection_name=self.collection_name,
             prefetch=[
                 models.Prefetch(
                     query=models.SparseVector(indices=sparse['indices'], values=sparse['values']),
                     using="sparse",
-                    limit=20,
+                    limit=count,
                 ),
                 models.Prefetch(
                     query=dense,  # <-- dense vector
                     using="dense",
-                    limit=20,
+                    limit=count,
                 ),
             ],
             query=models.RrfQuery(rrf=models.Rrf()),
-            limit=20,
+            limit=count,
             with_payload=True
         )
         

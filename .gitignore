@@ -115,3 +115,4 @@ settings.yaml
 .claude
 .codex
 profile/
+session.*

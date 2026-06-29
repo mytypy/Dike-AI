@@ -1,83 +1,93 @@
 import logging
 import asyncio
 from datetime import datetime, timezone
-from FlagEmbedding import BGEM3FlagModel
 from qdrant.main import qdrant
-from my_request.server.request_client import request
+from my_request.request_client import request
+from model_client.client import embed_and_rerank
 
 
-model = BGEM3FlagModel('BAAI/bge-m3',  
-                       use_bf16=True)
-
-initial_news = """
-Главное из заявлений Путина:
-
-📍Дополнительные угрозы, которые пытается создать РФ киевский режим, должны сводиться к минимуму, это "абсолютно решаемая задача";
-
-📍Киев пытается только создать впечатление сильных позиций для переговоров, реалии на поле боя совсем другие;
-
-📍Киевский режим можно обозначить только как неонацистский, ничего подобного не было со времен Второй мировой войны;
-
-📍Путин потребовал от чиновников самым внимательным образом относиться к зонам своей ответственности на фоне атак ВСУ на гражданские объекты;
-
-📍Удары ВСУ по РФ, в том числе по детям, только стимулируют бойцов СВО выполнять боевые задачи;
-
-📍Россия продолжит уверенно двигаться по всем направлениям развития, обеспечивая безопасность граждан, решая вопросы экономического характера;
-
-📍Путин обозначил в качестве позиций РФ для переговоров принципы Стамбула, Анкориджа, реалии на земле и свое выступление в МИД в 2024 году.
-⚡️Правительство рассматривает введение полного запрета на экспорт дизельного топлива, сообщил вице-премьер РФ Александр Новак. 
-
-Нефтеперерабатывающие заводы загружены на полную мощность. Сроки ремонтов на предприятиях сокращены, а несколько плановых ремонтов перенесено на более поздний срок, отметил Новак. 
-
-«Что касается текущей ситуации на топливном рынке, она действительно непростая, но контролируемая», – сказал он​​​.
-"""
-
-
-def get_embeddings(user_query: str):
-    embedding = model.encode(user_query, 
-                                batch_size=1, 
-                                max_length=8192,
-                                return_dense=True, 
-                                return_sparse=True,
-                                return_colbert_vecs=False
-                                )
-
-    dense = embedding['dense_vecs']
-    weights = embedding["lexical_weights"]
-
-    indices = list(map(int, weights.keys()))
-    values = list(weights.values())
-
-    data_to_sparse = {
-        'indices': indices,
-        'values': values
+initial_news = [
+    {
+        'news': 'Президент России Владимир Путин заявил, что дополнительные угрозы, создаваемые киевским режимом, должны быть сведены к минимуму. По его словам, Россия продолжит обеспечивать безопасность граждан и последовательно двигаться по всем направлениям развития страны.',
+        'channel': 'RT на русском'
+    },
+    {
+        'news': 'Вице-премьер РФ Александр Новак сообщил, что правительство рассматривает возможность введения полного запрета на экспорт дизельного топлива. Такая мера обсуждается на фоне сложной, но контролируемой ситуации на внутреннем топливном рынке.',
+        'channel': 'РИА Новости'
+    },
+    {
+        'news': 'Министерство финансов подготовило пакет мер по дополнительной поддержке малого и среднего бизнеса. Предполагается расширение программ льготного кредитования и налоговых послаблений для технологических компаний.',
+        'channel': 'Коммерсантъ'
+    },
+    {
+        'news': 'Банк России принял решение сохранить ключевую ставку на прежнем уровне. Регулятор отметил, что инфляционное давление остается высоким, однако текущая денежно-кредитная политика позволяет контролировать ситуацию.',
+        'channel': 'РБК'
+    },
+    {
+        'news': 'Министерство цифрового развития объявило о запуске пилотного проекта по внедрению цифрового удостоверения личности. В ведомстве рассчитывают, что новый сервис позволит гражданам быстрее получать государственные услуги.',
+        'channel': 'ТАСС'
+    },
+    {
+        'news': 'Синоптики предупредили жителей нескольких регионов России об аномально жаркой погоде в ближайшие дни. Температура воздуха в отдельных субъектах может превысить климатическую норму на 6–8 градусов.',
+        'channel': 'Погода и климат'
+    },
+    {
+        'news': 'Российские специалисты представили новую отечественную платформу для обучения и развертывания нейросетевых моделей. Разработчики отмечают, что решение ориентировано как на научные организации, так и на бизнес.',
+        'channel': 'Хайтек+'
+    },
+    {
+        'news': 'Правительство России рассматривает возможность расширения программы льготной ипотеки для семей с детьми. Инициатива направлена на повышение доступности жилья и поддержку строительной отрасли.',
+        'channel': 'Известия'
+    },
+    {
+        'news': 'По данным профильных ведомств, объем экспорта российской сельскохозяйственной продукции по итогам первого полугодия вырос на 12% по сравнению с аналогичным периодом прошлого года. Основной рост обеспечили поставки зерна и масличных культур.',
+        'channel': 'АгроВестник'
+    },
+    {
+        'news': 'Министерство транспорта сообщило о планах по модернизации транспортной инфраструктуры на ключевых федеральных направлениях. Проект предусматривает реконструкцию автомобильных дорог, железнодорожных узлов и логистических центров.',
+        'channel': 'Российская газета'
     }
-    
-    return dense, data_to_sparse
+]
 
+
+async def set_news_in_qdrant():
+    for new in initial_news:
+        utc_now = datetime.now(timezone.utc)
+        date_str = utc_now.strftime("%Y-%m-%dT%H:%M:%SZ")
+            
+        dense_vec, data_sparse = await embed_and_rerank.create_embeddings(query=new['news'])
+            
+        await qdrant.set_news(text=new['news'], channel=new['channel'], date=date_str, dense_embeddings=dense_vec, sparse_data=data_sparse)
+            
+    logging.info('Успешно загрузили новость в Qdrant!')
+        
 
 async def main():
+    USER_QUERY = 'Путин полетел в Пекин'
+    
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    
     await request.init()
     await qdrant.init(retries=10)
+    # await set_news_in_qdrant()
     
-    utc_now = datetime.now(timezone.utc)
-
-    date_str = utc_now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    dense_vec, data_sparse = await asyncio.to_thread(get_embeddings, user_query=initial_news)
+    # await asyncio.sleep(3)
     
-    await qdrant.set_news(text=initial_news, channel='Раньше всех. Ну почти', date=date_str, dense_embeddings=dense_vec, sparse_data=data_sparse)
-    logging.info('Успешно загрузили новость в Qdrant!')
+    dense_vec, data_sparse = await embed_and_rerank.create_embeddings(query=USER_QUERY)
+    news = await qdrant.search_news(dense=dense_vec, sparse=data_sparse, count=15)
     
-    await asyncio.sleep(3)
+    channels: list[str] = [point.payload['channel'] for point in news]
+    for_reranker_news: list[str] = [point.payload['text'] for point in news]
     
-    dense_vec, data_sparse = await asyncio.to_thread(get_embeddings, user_query='Путин полетел в Пекин')
-    news = await qdrant.search_news(dense=dense_vec, sparse=data_sparse)
+    from_reranker = await embed_and_rerank.compute_score_from_reranker(query=USER_QUERY, news=for_reranker_news)
     
-    logging.info(news)
+    for score in from_reranker:
+        score: dict = score
+        score['channel'] = channels[score['index']]
     
-    
+    logging.info(from_reranker)
+        
     await request.session.close()
 
 

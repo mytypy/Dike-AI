@@ -219,6 +219,26 @@ services:
       rabbitmq:
         condition: service_healthy
   
+  telethon-client:
+    container_name: telethon_client
+    ports:
+      - "8003:8003"
+    build:
+      context: 'TelethonClient/'
+      dockerfile: Dockerfile
+    networks:
+      - dike_network
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+  
 #   frontend:
 #     build:
 #       context: ./frontend/dike-ai-frontend/

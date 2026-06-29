@@ -1,15 +1,29 @@
 import logging
 import warnings
+import hmac
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
-from my_request.server.request_client import request
+from telethon import TelegramClient, events
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from my_request.request_client import request
+from models.settings import RelayerSettings, DikeAISettings
+from constants import CHAT_TARGETS
+from news.main import set_new_in_qdrant, get_news_from_qdrant_and_rerank
+from model_client.client import embed_and_rerank
 
 
+# СДЕЛАТЬ ПАРАЛЛЕЛЬНЫЙ ЗАПРОС В QDRANT И В WEB С ПОМЕТКАМИ ДЛЯ ЭКСПЕРА В DIKE AI
 warnings.filterwarnings(
     "ignore", 
     category=UserWarning, 
     module="pydantic"
 )
+
+service = RelayerSettings()
+api_id = service.API_ID
+api_hash = service.API_HASH
+
+client = TelegramClient("./session.session", api_id, api_hash)
 
 
 class MetricsFilter(logging.Filter):
@@ -32,8 +46,16 @@ async def lifespan(app: FastAPI):
             )
     
     await request.init()
-        
-    yield
+    await embed_and_rerank.health_loop()
+    
+    await client.start()
+    logging.info("✅ Релейер запущен и слушает события...\n")
+    await client.run_until_disconnected()
+    
+    try:
+        yield
+    finally:
+        await request.session.close()
 
     
 app = FastAPI(lifespan=lifespan)
@@ -42,3 +64,30 @@ app = FastAPI(lifespan=lifespan)
 @app.get('/health/')
 async def healtcheck():
     return 'ok'
+
+
+@app.get('/news/{user_query}')
+async def get_news(request: Request, user_query: str):
+    settings = DikeAISettings()
+    from_user_pasword = str(request.headers.get('PASSWORD', ''))
+    
+    if not hmac.compare_digest(settings.PASSWORD, from_user_pasword):
+        return JSONResponse(content={'response': 'Неверный пароль'})
+    
+    response = await get_news_from_qdrant_and_rerank(user_query=user_query)
+    
+    return response
+    
+
+@client.on(events.NewMessage(chats=CHAT_TARGETS))
+async def channel_listener(event):
+    date = event.date
+    news = event.text
+    
+    if news is None:
+        return
+    
+    try:
+        await set_new_in_qdrant(channel=event.chat.title, text=news, datetm=date.strftime("%Y-%m-%dT%H:%M:%SZ"))
+    except Exception as er:
+        logging.error(f'Неудалось записать новость {news[:50]}. Ошибка: {er}')
