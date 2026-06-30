@@ -55,6 +55,9 @@ services:
     volumes:
       - qdrant_storage:/qdrant/storage
     restart: unless-stopped
+    networks:
+      - dike_network
+      
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:6333/health"]
       interval: 30s
@@ -237,6 +240,8 @@ services:
       
     depends_on:
       rabbitmq:
+        condition: service_healthy
+      qdrant:
         condition: service_healthy
   
 #   frontend:

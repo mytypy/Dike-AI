@@ -1,4 +1,6 @@
 import logging
+import asyncio
+import random
 import warnings
 import hmac
 from contextlib import asynccontextmanager
@@ -10,6 +12,7 @@ from models.settings import RelayerSettings, DikeAISettings
 from constants import CHAT_TARGETS
 from news.main import set_new_in_qdrant, get_news_from_qdrant_and_rerank
 from model_client.client import embed_and_rerank
+from qdrant.main import qdrant
 
 
 # СДЕЛАТЬ ПАРАЛЛЕЛЬНЫЙ ЗАПРОС В QDRANT И В WEB С ПОМЕТКАМИ ДЛЯ ЭКСПЕРА В DIKE AI
@@ -46,15 +49,20 @@ async def lifespan(app: FastAPI):
             )
     
     await request.init()
+    await qdrant.init(retries=10)
     await embed_and_rerank.health_loop()
     
     await client.start()
     logging.info("✅ Релейер запущен и слушает события...\n")
-    await client.run_until_disconnected()
+    if qdrant.exist_later is False:
+        await channel_parser()
     
     try:
         yield
     finally:
+        if client.is_connected():
+            await client.disconnect()
+            
         await request.session.close()
 
     
@@ -76,7 +84,9 @@ async def get_news(request: Request, user_query: str):
     
     response = await get_news_from_qdrant_and_rerank(user_query=user_query)
     
-    return response
+    positive_news = [i for i in response if i['score'] > 0]
+    
+    return positive_news
     
 
 @client.on(events.NewMessage(chats=CHAT_TARGETS))
@@ -91,3 +101,25 @@ async def channel_listener(event):
         await set_new_in_qdrant(channel=event.chat.title, text=news, datetm=date.strftime("%Y-%m-%dT%H:%M:%SZ"))
     except Exception as er:
         logging.error(f'Неудалось записать новость {news[:50]}. Ошибка: {er}')
+
+
+async def channel_parser():
+    added = 0
+    
+    for chat_id in CHAT_TARGETS:
+        channel = await client.get_entity(chat_id)
+        
+        async for message in client.iter_messages(chat_id, limit=10):
+            if not message.text:
+                continue
+            
+            try:
+                await set_new_in_qdrant(channel=channel.title, text=message.message, datetm=message.date.strftime("%Y-%m-%dT%H:%M:%SZ"))
+                added += 1
+            except Exception as er:
+                logging.error(f'Неудалось записать новость {message.message[:50]}. Ошибка: {er}')
+        
+        await asyncio.sleep(random.randint(1, 3))
+    
+    if added == 0:
+        raise RuntimeError('Ошибка при стартовом добавлении новостей')

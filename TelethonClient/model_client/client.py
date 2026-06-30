@@ -64,11 +64,6 @@ class Infinity:
                 logging.error(f'Получили ошибку от reranker. Error: {error}')
                         
                 return
-            
-            elif response.get('data_to_sparse') is None:
-                logging.error(f'Реранкер вернул None. Error: {response}')
-                
-                return 
         
         return response
     

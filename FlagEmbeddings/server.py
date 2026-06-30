@@ -12,18 +12,6 @@ from contextlib import asynccontextmanager
 class MetricsFilter(logging.Filter):
     def filter(self, record):
         return "/health/" not in record.getMessage()
-    
-    
-embedding_model = BGEM3FlagModel(model_name_or_path='BAAI/bge-m3', 
-                                 use_bf16=True,
-                                 cache_dir='/model-embed'
-                                 )
-
-reranker = ManualReranker(
-    model_path='BAAI/bge-reranker-v2-m3',
-    cache_dir='/model-rerank',
-    use_fp16=True,
-)
 
 
 @asynccontextmanager
@@ -41,11 +29,23 @@ async def lifespan(app: FastAPI):
             )
         
     password = os.getenv('PASSWORD')
+    workspace_path = os.getenv('WORKSPACE')
     
-    if password:
+    app.state.embedding_model = BGEM3FlagModel(model_name_or_path='BAAI/bge-m3', 
+                                 use_bf16=True,
+                                 cache_dir=workspace_path + '/model-embed'
+                                 )
+    app.state.reranker = ManualReranker(
+        model_path='BAAI/bge-reranker-v2-m3',
+        cache_dir=workspace_path + '/model-rerank',
+        use_fp16=True,
+    )
+            
+    
+    if password and workspace_path:
         app.state.password = password
     else:
-        raise RuntimeError('В env не передан пароль!')
+        raise RuntimeError('В env не передан пароль или worspace!')
     
     yield
 
@@ -69,7 +69,7 @@ async def get_embeddings(request: Request, data: EmbeddingsRequest):
         return JSONResponse(content={'response': 'Некорректный пароль'})
     
     try:
-        embedding = embedding_model.encode(data.query, 
+        embedding = request.app.state.embedding_model.encode(data.query, 
                                     batch_size=1, 
                                     max_length=8192,
                                     return_dense=True, 
@@ -112,7 +112,7 @@ async def get_rerank(request: Request, data: RerankRequest):
     data_to_rerank = [(data.query, news) for news in data.condidates]
     
     try:
-        response = reranker.compute_score(data_to_rerank)
+        response = request.app.state.reranker.compute_score(data_to_rerank)
     except Exception as er:
         logging.error(f'Ошибка при попытке реранкинга {er}')
             

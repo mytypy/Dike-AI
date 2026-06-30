@@ -31,6 +31,7 @@ async def goto_rerank(user_query: str, news: dict):
         return []
     
     channels: list[str] = [point.payload['channel'] for point in news]
+    date: list[str] = [point.payload['date'] for point in news]
     for_reranker_news: list[str] = [point.payload['text'] for point in news]
         
     from_reranker = await embed_and_rerank.compute_score_from_reranker(query=user_query, news=for_reranker_news)
@@ -41,6 +42,7 @@ async def goto_rerank(user_query: str, news: dict):
     for score in from_reranker:
         score: dict = score
         score['channel'] = channels[score['index']]
+        score['date'] = date[score['index']]
         
     return from_reranker
 

@@ -21,6 +21,7 @@ class Qdrant:
         self.settings = QdrantSettings()
         self.url = f'http://{self.settings.HOST}:{self.settings.PORT}'
         self.collection_name: str | None = None
+        self.exist_later: bool = False
         self.client = AsyncQdrantClient(url=self.url)
     
     async def check_connection(self, retries: int = 10) -> bool | None: 
@@ -58,7 +59,8 @@ class Qdrant:
             logging.info(f'Успешно создали коллекцию {collection_name}')
         else:
             logging.info(f'Коллекция {collection_name} уже создана')
-        
+            self.exist_later = True
+            
         self.collection_name = collection_name
     
     async def set_news(self, text: str, channel: str, date: str, dense_embeddings: list[float], sparse_data: dict[Literal['indices', 'values'], int|float]) -> None:
