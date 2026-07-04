@@ -5,7 +5,9 @@ from .agents_models import (
     ResponseQuestionOutput,
     NewsAnalyzeItem,
     FactForUser,
-    ExpertOpinion
+    ExpertOpinion,
+    SearchData,
+    TelegramData
 )    
 
 
@@ -18,8 +20,9 @@ class State(BaseModel):
     #----------------
     
     #---SEARCH STATE---
-    search_data: List[dict] = Field(default_factory=list, description='Данные с поисковика')
+    search_data: List[SearchData] = Field(default_factory=list, description='Данные с поисковика')
     is_white_list: bool = Field(default=False, description='Получена ли информация из белых списков')
+    telegram_data: List[TelegramData] = Field(default_factory=list, description='Ответ от телеграм клиента')
     #------------------
     
     #---NODA---
@@ -39,7 +42,7 @@ class State(BaseModel):
         default_factory=lambda: ResultsOutput(query='', results=[]),
         description='Новости, которые прошли проверку')
     
-    news: List[dict] = Field(default_factory=list, description='Отпаршеные новости')
+    news: List[SearchData] = Field(default_factory=list, description='Отпаршеные новости')
     
     from_exctractor: List[NewsAnalyzeItem] = Field(default_factory=list, description='Анализ новостей')
     

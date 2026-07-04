@@ -18,7 +18,6 @@ MODEL_FOR_COLLECTING_DATA_FROM_SITES = MODEL_FOR_EXPERTING
 MODEL_FOR_PROMPT_ENGINEERING = MODEL_FOR_EXPERTING
 MODEL_FOR_NEWS_SELECTION = MODEL_FOR_EXPERTING
 
-# SEMAPHORE = asyncio.Semaphore(62)
 FULL_URL = SETTINGS.LLM_URL.replace('|PORT_RUNPOD|', '8000')
 
 BLOCKED_EXTENSIONS = {".pdf", ".doc", ".docx"}
@@ -112,6 +111,30 @@ BLACKLIST = {
     "soundcloud.com"
 }
 
+DAYS_NAMES = {
+    0: "Понедельник",
+    1: "Вторник",
+    2: "Среда",
+    3: "Четверг",
+    4: "Пятница",
+    5: "Суббота",
+    6: "Воскресенье",
+}
+
+MONTH_NAMES = {
+    1: "Январь",
+    2: "Февраль",
+    3: "Март",
+    4: "Апрель",
+    5: "Май",
+    6: "Июнь",
+    7: "Июль",
+    8: "Август",
+    9: "Сентябрь",
+    10: "Октябрь",
+    11: "Ноябрь",
+    12: "Декабрь",
+}
 
 BLACKLIST_SUFFIXES = tuple("." + domain for domain in BLACKLIST)
 BLOCKED_EXTENSIONS = ('.exe', '.zip', '.rar', '.pdf', '.docx') 

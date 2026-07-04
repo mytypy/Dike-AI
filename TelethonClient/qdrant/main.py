@@ -40,7 +40,7 @@ class Qdrant:
             raise RuntimeError('Неудалось подключиться к Qdrant!')
 
     async def create_collection(self, collection_name: str) -> None:
-        # await self.client.delete_collection(collection_name=collection_name)
+        await self.client.delete_collection(collection_name=collection_name)
         exists = await self.client.collection_exists(collection_name=collection_name)
         
         if not exists:
@@ -63,7 +63,7 @@ class Qdrant:
             
         self.collection_name = collection_name
     
-    async def set_news(self, text: str, channel: str, date: str, dense_embeddings: list[float], sparse_data: dict[Literal['indices', 'values'], int|float]) -> None:
+    async def set_news(self, text: str, channel: str, date: str, link: str, dense_embeddings: list[float], sparse_data: dict[Literal['indices', 'values'], int|float]) -> None:
         sparse_embeddings = models.SparseVector(
             indices=sparse_data['indices'],
             values=sparse_data['values']
@@ -77,7 +77,8 @@ class Qdrant:
                     payload={
                         "text": text,
                         "channel": channel,
-                        "date": date
+                        "date": date,
+                        "link": link
                     },
                     vector={'dense': dense_embeddings, 'sparse': sparse_embeddings},
                 )

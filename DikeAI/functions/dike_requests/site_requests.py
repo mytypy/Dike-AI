@@ -4,16 +4,17 @@ import shutil
 import logging
 import random
 import uuid
-
 from typing import List
+
 import trafilatura
 from curl_cffi import AsyncSession
 from curl_cffi.requests.impersonate import REAL_TARGET_MAP
 from DrissionPage import ChromiumPage, ChromiumOptions
+from models.agents_models import SearchData
 
 
-async def fetch_site_with_curl_cffi(s, site_data: dict):
-    link = site_data["link"]
+async def fetch_site_with_curl_cffi(s, site_data: SearchData):
+    link = site_data.link
     is_error = False
 
     try:
@@ -23,7 +24,7 @@ async def fetch_site_with_curl_cffi(s, site_data: dict):
             timeout=10
         )
     except Exception as er:
-        logging.error(f'Ошибка: {er} у сайта {site_data['link']}')
+        logging.error(f'Ошибка: {er} у сайта {site_data.link}')
         is_error = True
         
         return (is_error, site_data)
@@ -31,15 +32,15 @@ async def fetch_site_with_curl_cffi(s, site_data: dict):
     content = trafilatura.extract(response.text)
 
     if (not content or len(content) < 200) or ("{" in content[:50] and "}" in content[:50]):
-        logging.warning(f"Скипаем статью {site_data['title']} — неудачный парсинг")
+        logging.warning(f"Скипаем статью {site_data.title} — неудачный парсинг")
         is_error = True
     else:
-        site_data["text"] = content
+        site_data.text = content
         
     return (is_error, site_data)
 
 
-def drission_page_parsing(site_data: list[dict]):
+def drission_page_parsing(site_data: list[SearchData]):
     session_id = str(uuid.uuid4())[:8]
     random_port = random.randint(10000, 20000)
     
@@ -69,7 +70,7 @@ def drission_page_parsing(site_data: list[dict]):
     
     try:
         for site_data_obj in site_data:
-            link = site_data_obj['link']
+            link = site_data_obj.link
             
             page.get(link, timeout=5, retry=1)
             page.scroll.down(500)
@@ -77,10 +78,10 @@ def drission_page_parsing(site_data: list[dict]):
             content = trafilatura.extract(page.html)
             
             if (not content or len(content) < 200) or ("{" in content[:50] and "}" in content[:50]):
-                logging.warning(f"Скипаем статью {site_data_obj['title']} — неудачный парсинг")
+                logging.warning(f"Скипаем статью {site_data_obj.link} — неудачный парсинг")
                 continue
             else:
-                site_data_obj['text'] = content
+                site_data_obj.text = content
                 new_sites.append(site_data_obj)
                 
     finally:
@@ -92,7 +93,7 @@ def drission_page_parsing(site_data: list[dict]):
     return new_sites
     
     
-async def parse_text(sites: List[dict]):
+async def parse_text(sites: List[SearchData]):
     async with AsyncSession() as s:
         tasks = [
             fetch_site_with_curl_cffi(s, site_data)

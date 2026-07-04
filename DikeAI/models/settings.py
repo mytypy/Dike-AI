@@ -9,6 +9,8 @@ class AppSettings(BaseSettings):
     TELEGRAM_ADMIN: str
     BACKEND_URL: str
     SECRET_HEADER: str
+    TELETHON_URL: str
+    TELETHON_SECRET: str
     
     model_config = SettingsConfigDict(env_file='.env', env_prefix='APP_', extra='ignore')
 

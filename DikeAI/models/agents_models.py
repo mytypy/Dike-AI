@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field
-from typing import List, Literal
+from datetime import datetime
+from pydantic import BaseModel, Field, BeforeValidator
+from typing import List, Literal, Annotated
 
 
 class SafetyOutput(BaseModel):
@@ -7,6 +8,21 @@ class SafetyOutput(BaseModel):
     is_safe: bool = Field(description="Безопасен ли запрос и относится ли он к фактчекингу?")
 
 
+class TelegramData(BaseModel):
+    score: float = Field(description='Оценка релевантности от реранкера')
+    news: str = Field(description='Текст новости')
+    channel: str = Field(description='Канал, откуда мы взяли новость')
+    link: str = Field(description='Ссылка на телеграм канал')
+    date: Annotated[datetime, BeforeValidator(lambda x: datetime.fromisoformat(x.replace("Z", "+00:00")))] = Field(description='Дата выпуска новости')
+    
+
+class SearchData(BaseModel):
+    snippet: str = Field(description='Мини текст статьи')
+    link: str = Field(description='Ссылка на сайт, откуда была взята новость')
+    title: str = Field(description='Заголовок новости')
+    text: str = Field(default=None, description='Полный текст статьи/новости')
+    
+    
 class Choicer(BaseModel):
     id: int = Field(description='ID сниппета из входного списка')
     relevant: bool = Field(description='Подходит ли нам эта новость')
@@ -42,13 +58,14 @@ class ContentAnalysis(BaseModel):
 
 
 class NewsAnalyzeItem(BaseModel):
-    news: dict
+    news: SearchData
     analyze: ContentAnalysis
 
 
 class FactForUser(BaseModel):
     text: str
     link: str
+    channel: str | None = Field(default=None)
     source_number: int
 
 

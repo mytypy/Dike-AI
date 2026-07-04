@@ -1,5 +1,6 @@
 import logging
 import asyncio
+from datetime import datetime
 
 
 from models.agents_models import ContentAnalysis, ResultsOutput, ResponseQuestionOutput, ExpertOpinion, SafetyOutput
@@ -33,6 +34,7 @@ from functions.chunks.chunkers import make_chunks_and_go_model
 from agent.agent import Agent
 from agent.error import ai_retryies
 from functions.redis.redis_con import redis
+from functions.functions import date_transform
 
 
 async def agent_expert(state: State):
@@ -49,8 +51,9 @@ async def agent_expert(state: State):
                   top_p=0.85)
     
 
-    context, for_user = await asyncio.to_thread(union_context_for_expert, from_exctractor=state.from_exctractor)
-    for_agent = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_user_query}\n\n'
+    context, for_user = union_context_for_expert(state.from_exctractor)
+    current_date_str = date_transform(date=datetime.now())
+    for_agent = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_user_query}\n###СЕГОДНЯШНЯЯ ДАТА: {current_date_str}\n\n'
     
     if state.is_white_list:
         for_agent += '\n\n-----ПРОВЕРЕННЫЕ ИСТОЧНИКИ-----\n\n'
@@ -95,14 +98,14 @@ async def agent_news_parser(state: State):
     tasks = []
     
     for news in state.news:
-        logging.info(f'Подготовка задачи для статьи: {news["title"]}')
+        logging.info(f'Подготовка задачи для статьи: {news.title}')
         tasks.append(make_chunks_and_go_model(agent=agent, news=news))
     
     results = await asyncio.gather(*tasks, return_exceptions=True)
     
     for i, result in enumerate(results):
         if isinstance(result, Exception):
-            logging.error(f"Критическая ошибка при обработке статьи '{state.news[i]['title']}': {result}")
+            logging.error(f"Критическая ошибка при обработке статьи '{state.news[i].title}': {result}")
         else:
             from_exctraction.append(result)
        
@@ -112,7 +115,7 @@ async def agent_news_parser(state: State):
 async def site_parser(state: State):
     logging.info('Парсим текст новостей')
     
-    news_for_sorting = await asyncio.to_thread(get_news, state.validated_titles.results, state.search_data)
+    news_for_sorting = get_news(state.validated_titles.results, state.search_data)
 
     news = await parse_text(sites=news_for_sorting)
     
@@ -138,7 +141,7 @@ async def agent_news_selector(state: State):
                   temperature=0.1
                   )
     
-    snippets = await asyncio.to_thread(format_snippets, state.search_data)
+    snippets = format_snippets(state.search_data)
     input_data = AGENT_SELECTOR_INPUT_DATA.format(user_question=state.query, snippets=snippets)
      
     result: ResultsOutput = await ai_retryies(max_retries=7, agent=agent, error_msg=f'Получили ошибку у {agent}',
@@ -148,6 +151,7 @@ async def agent_news_selector(state: State):
     result.results = list(filter(lambda x: x.relevant, sorted(result.results, key=lambda x: x.score, reverse=True)))
     
     ln_result = len(result.results)
+    
     logging.info(f'{agent} отработал: осталось {ln_result} новостей из {len(state.search_data)}')
     
     if ln_result == 0:

@@ -11,7 +11,8 @@ from sqlalchemy import (
     DateTime,
     Float,
     UniqueConstraint,
-    SmallInteger
+    SmallInteger,
+    String
 )
 from sqlalchemy.sql import func
 
@@ -59,6 +60,7 @@ class Source(Model):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     link: Mapped[str] = mapped_column(Text, nullable=False)
     source_level: Mapped[int] = mapped_column(SmallInteger, nullable=True)
+    channel: Mapped[str] = mapped_column(String(100), nullable=True)
 
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

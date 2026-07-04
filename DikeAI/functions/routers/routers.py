@@ -2,19 +2,6 @@ import logging
 from models.models import State
 
 
-async def route_research(state: State):
-    data = state.search_data
-    max_retries = 5
-
-    if state.counter > max_retries:
-        raise RuntimeError(f'Неудалось сформировать данные о новости/факте после {max_retries} поптыок. Обратитесь к @zxcmeee')
-    
-    elif len(data) == 0:
-        return 'retry'
-    else:
-        return 'ok'
-
-
 async def safety_protect(state: State):
     return 'ok' if state.safety_result.is_safe else 'exit'
 
@@ -47,3 +34,22 @@ async def news_selection_route(state: State):
     logging.error("Не удалось отфильтровать ни одной новости. Пробую еще раз")   
     
     return 'retry'
+
+
+async def merge_search_pass(state: State):
+    """Затычка для графа"""
+
+
+async def merge_search_router(state: State):
+    search_data = state.search_data
+    tg_data = state.telegram_data
+    
+    max_retries = 5
+    
+    if state.counter > max_retries:
+        raise RuntimeError(f'Неудалось сформировать данные о новости/факте после {max_retries} поптыок. Обратитесь к @zxcmeee')
+        
+    elif len(search_data) == 0 and len(tg_data) == 0:
+        return 'retry'
+    else:
+        return 'ok'

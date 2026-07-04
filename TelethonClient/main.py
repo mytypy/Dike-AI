@@ -74,7 +74,7 @@ async def healtcheck():
     return 'ok'
 
 
-@app.get('/news/{user_query}')
+@app.get('/news/{user_query}/')
 async def get_news(request: Request, user_query: str):
     settings = DikeAISettings()
     from_user_pasword = str(request.headers.get('PASSWORD', ''))
@@ -97,8 +97,16 @@ async def channel_listener(event):
     if news is None:
         return
     
+    chat_id = event.chat_id
+    entity = await client.get_entity(chat_id)
+        
+    if entity.username:
+        link = f"https://t.me/{entity.username}"
+    else:
+        link = ''
+    
     try:
-        await set_new_in_qdrant(channel=event.chat.title, text=news, datetm=date.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        await set_new_in_qdrant(channel=event.chat.title, text=news, datetm=date.strftime("%Y-%m-%dT%H:%M:%SZ"), link=link)
     except Exception as er:
         logging.error(f'Неудалось записать новость {news[:50]}. Ошибка: {er}')
 

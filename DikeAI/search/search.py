@@ -22,7 +22,6 @@ from functions.redis.redis_con import redis
 class Search:
     def __init__(self):
         self.settings = SearXNGSettings()
-        pass
     
     async def white_list(self, standard_search_kw: dict, query: str, wrapper: SearxSearchWrapper):
         extended_search_kw = {
@@ -84,10 +83,8 @@ class Search:
         logging.info(f'Будем искать по всему интернету. Параметры: {standard_search_kw}')
         results = await asyncio.to_thread(wrapper.results, **standard_search_kw)
             
-        logging.info(results)
-
         response_len = len(results)
-            
+                
         if response_len == 0:
             logging.error(f'Вернули {response_len} сайтов ;(')
             
