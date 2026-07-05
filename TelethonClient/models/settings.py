@@ -26,3 +26,18 @@ class RunpodSettings(BaseSettings):
     PASSWORD: str
     
     model_config = SettingsConfigDict(env_file='.env', env_prefix='RUNPOD_', extra='ignore')
+
+
+class RabbitMqSettings(BaseSettings):
+    DEFAULT_USER: str
+    DEFAULT_PASS: str
+    HOST: str
+    PORT: int
+
+    EXCHANGE: str
+    SET_NEWS_QUEUE: str
+    SET_NEWS_ROUTING_KEY: str
+    RETRY_NEWS_QUEUE: str
+    RETRY_NEWS_ROUTING_KEY: str
+    
+    model_config = SettingsConfigDict(env_file='.env', env_prefix='RABBITMQ_', extra='ignore')

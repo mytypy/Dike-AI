@@ -13,6 +13,7 @@ from constants import CHAT_TARGETS
 from news.main import set_new_in_qdrant, get_news_from_qdrant_and_rerank
 from model_client.client import embed_and_rerank
 from qdrant.main import qdrant
+from rabbitmq.settings import rabbitmq
 
 
 # СДЕЛАТЬ ПАРАЛЛЕЛЬНЫЙ ЗАПРОС В QDRANT И В WEB С ПОМЕТКАМИ ДЛЯ ЭКСПЕРА В DIKE AI
@@ -49,6 +50,7 @@ async def lifespan(app: FastAPI):
             )
     
     await request.init()
+    await rabbitmq.init()
     await qdrant.init(retries=10)
     await embed_and_rerank.health_loop()
     
