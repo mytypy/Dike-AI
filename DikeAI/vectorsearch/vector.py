@@ -14,6 +14,7 @@ async def request_to_telethon_client(state: State):
         'PASSWORD': settings.TELETHON_SECRET
     }
     
+    logging.info('Ищем информацию в Telegram...')
     try:
         async with request.session.get(f'{settings.TELETHON_URL}/news/{state.query.response}/', headers=headers) as resp:
             response = await resp.json()
@@ -25,6 +26,8 @@ async def request_to_telethon_client(state: State):
     except Exception as er:
         logging.error(f'Неудалось получить ответ от телеграм-клиента. Ошибка: {er}')
         
-        return {'telegram_data': [], 'prev_noda': 'agent_prompt_engineer'}
+        return {'telegram_data': []}
     
-    return {'telegram_data': telegram_data, 'prev_noda': 'agent_prompt_engineer'}
+    logging.info(f'Получили {len(telegram_data)} новости из Telegram')
+    
+    return {'telegram_data': telegram_data}

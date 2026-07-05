@@ -40,7 +40,7 @@ class Qdrant:
             raise RuntimeError('Неудалось подключиться к Qdrant!')
 
     async def create_collection(self, collection_name: str) -> None:
-        await self.client.delete_collection(collection_name=collection_name)
+        # await self.client.delete_collection(collection_name=collection_name)
         exists = await self.client.collection_exists(collection_name=collection_name)
         
         if not exists:

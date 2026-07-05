@@ -51,7 +51,7 @@ async def agent_expert(state: State):
                   top_p=0.85)
     
 
-    context, for_user = union_context_for_expert(state.from_exctractor)
+    context, for_user = union_context_for_expert(from_exctractor=state.from_exctractor, telegram_data=state.telegram_data)
     current_date_str = date_transform(date=datetime.now())
     for_agent = f'###ВОПРОС ПОЛЬЗОВАТЕЛЯ:{state.start_user_query}\n###СЕГОДНЯШНЯЯ ДАТА: {current_date_str}\n\n'
     

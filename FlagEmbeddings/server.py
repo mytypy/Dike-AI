@@ -9,6 +9,18 @@ from models import EmbeddingsRequest, RerankRequest
 from contextlib import asynccontextmanager
 
 
+embedding_model = BGEM3FlagModel(model_name_or_path='BAAI/bge-m3', 
+                                 use_bf16=True,
+                                 cache_dir='/model-embed'
+                                 )
+reranker = ManualReranker(
+        model_path='BAAI/bge-reranker-v2-m3',
+        cache_dir='/model-rerank',
+        use_fp16=True,
+    )
+         
+         
+         
 class MetricsFilter(logging.Filter):
     def filter(self, record):
         return "/health/" not in record.getMessage()
@@ -29,20 +41,9 @@ async def lifespan(app: FastAPI):
             )
         
     password = os.getenv('PASSWORD')
-    workspace_path = os.getenv('WORKSPACE')
+       
     
-    app.state.embedding_model = BGEM3FlagModel(model_name_or_path='BAAI/bge-m3', 
-                                 use_bf16=True,
-                                 cache_dir=workspace_path + '/model-embed'
-                                 )
-    app.state.reranker = ManualReranker(
-        model_path='BAAI/bge-reranker-v2-m3',
-        cache_dir=workspace_path + '/model-rerank',
-        use_fp16=True,
-    )
-            
-    
-    if password and workspace_path:
+    if password:
         app.state.password = password
     else:
         raise RuntimeError('В env не передан пароль или worspace!')
@@ -66,10 +67,10 @@ async def get_embeddings(request: Request, data: EmbeddingsRequest):
     app_password = request.app.state.password
     
     if not hmac.compare_digest(password, app_password):
-        return JSONResponse(content={'response': 'Некорректный пароль'})
+        return JSONResponse(content={'error': 'Некорректный пароль'})
     
     try:
-        embedding = request.app.state.embedding_model.encode(data.query, 
+        embedding = embedding_model.encode(data.query, 
                                     batch_size=1, 
                                     max_length=8192,
                                     return_dense=True, 
@@ -79,7 +80,7 @@ async def get_embeddings(request: Request, data: EmbeddingsRequest):
     except Exception as er:
         logging.error(f'Ошибка при создании эмбеддингов {er}')
         
-        return JSONResponse(content={'response': 'Ошибка', 'error': str(er)}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return JSONResponse(content={'error': str(er)}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     dense = embedding['dense_vecs'].tolist()
     weights = embedding["lexical_weights"]
@@ -107,16 +108,16 @@ async def get_rerank(request: Request, data: RerankRequest):
     app_password = request.app.state.password
         
     if not hmac.compare_digest(password, app_password):
-        return JSONResponse(content={'response': 'Некорректный пароль'})
+        return JSONResponse(content={'error': 'Некорректный пароль'})
     
     data_to_rerank = [(data.query, news) for news in data.condidates]
     
     try:
-        response = request.app.state.reranker.compute_score(data_to_rerank)
+        response = reranker.compute_score(data_to_rerank)
     except Exception as er:
         logging.error(f'Ошибка при попытке реранкинга {er}')
             
-        return JSONResponse(content={'response': 'Ошибка', 'error': str(er)}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return JSONResponse(content={'error': str(er)}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
     return_data = [{'score': score, 'index': index, 'news': data.condidates[index]} for index, score in enumerate(response)]
     

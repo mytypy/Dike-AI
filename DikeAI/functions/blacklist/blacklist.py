@@ -4,7 +4,6 @@ from urllib.parse import urlparse
 from random import shuffle
 from typing import List, Dict
 from constants.constants import BLACKLIST, BLACKLIST_SUFFIXES, BLOCKED_EXTENSIONS
-from models.agents_models import SearchData
 
 
 def normalize_url(raw: str) -> str:
@@ -80,14 +79,14 @@ def has_blocked_extension(url: str) -> bool:
     return path.endswith(BLOCKED_EXTENSIONS)
 
 
-def blacklist_filter(results: List[SearchData], shuffle_results: bool = True) -> List[Dict]:
+def blacklist_filter(results: List[dict], shuffle_results: bool = True) -> List[Dict]:
     """
     Фильтрует список словарей, удаляя те, у которых 'link' в черном списке
     """
     clean = []
     
     for obj in results:
-        link = obj.link
+        link = obj['link']
         
         if not link or has_blocked_extension(link) or is_blacklisted(link):
             continue

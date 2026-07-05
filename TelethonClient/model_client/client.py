@@ -34,6 +34,7 @@ class Infinity:
                 logging.error(f'Получили ошибку от embeddings. Error: {error}')
                 
                 return None, None
+            
             elif not isinstance(response, dict):
                 logging.error(f'Embeddings вернул что-то странное: {response}')
                 
@@ -70,14 +71,15 @@ class Infinity:
     async def health_check(self):
         try:
             async with request.session.get(url=f'{self.url}/health/') as resp:
-                await resp.text(encoding='utf-8')
+                message = await resp.text(encoding='utf-8')
+                
+                if message:
+                    return True
                         
         except Exception as er:
             logging.error(f'Неудалось получить ответ от health. Ошибка: {er}')
             return
         
-        return True
-
     async def health_loop(self):
         counter = 1
         

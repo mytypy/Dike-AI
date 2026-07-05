@@ -1,5 +1,5 @@
 import logging
-from models.agents_models import ContentAnalysis, Facts
+from models.agents_models import ContentAnalysis, Facts, SearchData
 from constants.constants import (
         MODEL_FOR_COLLECTING_DATA_FROM_SITES,
         FULL_URL
@@ -11,15 +11,15 @@ from agent.error import ai_retryies
 from functions.functions import normalize_data_combined
 
 
-async def make_chunks_and_go_model(agent: Agent, news: dict):
+async def make_chunks_and_go_model(agent: Agent, news: SearchData):
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=5000,
         chunk_overlap=600,  
         separators=["\n\n", "\n", ". ", " ", ""]
     )
-    text = news['text']
-    link = news['link']
-    title = news['title']
+    text = news.text
+    link = news.link
+    title = news.title
     
     summary_list = []
     tones = []

@@ -76,15 +76,20 @@ async def healtcheck():
 
 @app.get('/news/{user_query}/')
 async def get_news(request: Request, user_query: str):
-    settings = DikeAISettings()
-    from_user_pasword = str(request.headers.get('PASSWORD', ''))
+    # settings = DikeAISettings()
+    # from_user_pasword = str(request.headers.get('PASSWORD', ''))
     
-    if not hmac.compare_digest(settings.PASSWORD, from_user_pasword):
-        return JSONResponse(content={'response': 'Неверный пароль'})
+    # if not hmac.compare_digest(settings.PASSWORD, from_user_pasword):
+    #     return JSONResponse(content={'response': 'Неверный пароль'})
     
-    response = await get_news_from_qdrant_and_rerank(user_query=user_query)
-    
-    positive_news = [i for i in response if i['score'] > 0]
+    try:
+        response = await get_news_from_qdrant_and_rerank(user_query=user_query)
+        
+        positive_news = [i for i in response if i['score'] > 0]
+    except Exception as er:
+        logging.error(er)
+        
+        return []
     
     return positive_news
     
@@ -117,12 +122,17 @@ async def channel_parser():
     for chat_id in CHAT_TARGETS:
         channel = await client.get_entity(chat_id)
         
+        if channel.username:
+            link = f"https://t.me/{channel.username}"
+        else:
+            link = ''
+        
         async for message in client.iter_messages(chat_id, limit=10):
             if not message.text:
                 continue
             
             try:
-                await set_new_in_qdrant(channel=channel.title, text=message.message, datetm=message.date.strftime("%Y-%m-%dT%H:%M:%SZ"))
+                await set_new_in_qdrant(channel=channel.title, text=message.message, datetm=message.date.strftime("%Y-%m-%dT%H:%M:%SZ"), link=link)
                 added += 1
             except Exception as er:
                 logging.error(f'Неудалось записать новость {message.message[:50]}. Ошибка: {er}')
