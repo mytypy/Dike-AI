@@ -9,13 +9,15 @@ from models import EmbeddingsRequest, RerankRequest
 from contextlib import asynccontextmanager
 
 
+WORKSPACE = os.getenv("WORKSPACE", "/workspace")
+
 embedding_model = BGEM3FlagModel(model_name_or_path='BAAI/bge-m3', 
                                  use_bf16=True,
-                                 cache_dir='/model-embed'
+                                 cache_dir=f"{WORKSPACE}/models/embed"
                                  )
 reranker = ManualReranker(
         model_path='BAAI/bge-reranker-v2-m3',
-        cache_dir='/model-rerank',
+        cache_dir=f"{WORKSPACE}/models/rerank",
         use_fp16=True,
     )
          
