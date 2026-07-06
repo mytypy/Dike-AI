@@ -1,4 +1,5 @@
 import logging
+import asyncio
 import hmac
 import os
 from fastapi import FastAPI, status, Request
@@ -20,8 +21,7 @@ reranker = ManualReranker(
         cache_dir=f"{WORKSPACE}/models/rerank",
         use_fp16=True,
     )
-         
-         
+          
          
 class MetricsFilter(logging.Filter):
     def filter(self, record):
@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(lifespan=lifespan, docs_url=None)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.get('/health/')
@@ -72,7 +72,7 @@ async def get_embeddings(request: Request, data: EmbeddingsRequest):
         return JSONResponse(content={'error': 'Некорректный пароль'})
     
     try:
-        embedding = embedding_model.encode(data.query, 
+        embedding = await asyncio.to_thread(embedding_model.encode, sentences=data.query, 
                                     batch_size=1, 
                                     max_length=8192,
                                     return_dense=True, 
@@ -97,13 +97,12 @@ async def get_embeddings(request: Request, data: EmbeddingsRequest):
             },
         'dense': dense
     }
-    
-    
+            
     return JSONResponse(content=return_data, status_code=status.HTTP_200_OK)
 
 
 @app.post('/rerank/')
-async def get_rerank(request: Request, data: RerankRequest):
+async def get_rerank(request: Request, data: RerankRequest):    
     headers = request.headers
         
     password = headers.get('PASSWORD', '')
@@ -115,12 +114,12 @@ async def get_rerank(request: Request, data: RerankRequest):
     data_to_rerank = [(data.query, news) for news in data.condidates]
     
     try:
-        response = reranker.compute_score(data_to_rerank)
+        response = await asyncio.to_thread(reranker.compute_score, data_to_rerank)
     except Exception as er:
         logging.error(f'Ошибка при попытке реранкинга {er}')
             
         return JSONResponse(content={'error': str(er)}, status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
     return_data = [{'score': score, 'index': index, 'news': data.condidates[index]} for index, score in enumerate(response)]
-    
+                    
     return JSONResponse(content=return_data, status_code=status.HTTP_200_OK)

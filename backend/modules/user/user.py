@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import APIRouter, Depends, Request, HTTPException
@@ -84,6 +85,7 @@ async def set_user_new_in_db(data: FromDikeAI, request: Request, session: AsyncS
         
         await set_history(user_id=user_id, question_id=question_id, session=session)
         
+        logging.info(f'Вставляем: {data.facts}')
         data_to_insert = [{'channel': fact.get('channel'), 'question_id': question_id, 'text': fact['text'], 'link': fact['link'], 'source_level': fact['source_number']} for fact in data.facts]
         if data_to_insert:
             await set_sources(data_to_insert=data_to_insert, session=session)

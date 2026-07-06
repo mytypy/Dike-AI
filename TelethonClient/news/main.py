@@ -11,7 +11,7 @@ async def set_new_in_qdrant(channel: str, text: str, datetm: str, link: str):
             
     await qdrant.set_news(text=text, channel=channel, date=datetm, link=link, dense_embeddings=dense_vec, sparse_data=data_sparse)
             
-    logging.info(f'Успешно загрузили новость {text[:50]} в Qdrant!')
+    logging.info(f'Успешно загрузили новость из канала {channel} |{text[:50]}...| в Qdrant!')
         
 
 async def get_news_from_qdrant(user_query: str):
@@ -32,6 +32,7 @@ async def goto_rerank(user_query: str, news: dict):
     
     channels: list[str] = [point.payload['channel'] for point in news]
     date: list[str] = [point.payload['date'] for point in news]
+    links: list[str] = [point.payload['link'] for point in news]
     for_reranker_news: list[str] = [point.payload['text'] for point in news]
         
     from_reranker = await embed_and_rerank.compute_score_from_reranker(query=user_query, news=for_reranker_news)
@@ -43,6 +44,7 @@ async def goto_rerank(user_query: str, news: dict):
         score: dict = score
         score['channel'] = channels[score['index']]
         score['date'] = date[score['index']]
+        score['link'] = links[score['index']]
         
     return from_reranker
 

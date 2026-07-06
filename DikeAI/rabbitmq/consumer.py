@@ -33,7 +33,8 @@ async def run_agents(question: str, user_id: int, redis_task: str):
             facts_for_user: list[FactForUser] = final_state.facts_for_user
             expert: ExpertOpinion = final_state.expert_opinion
             sorted_facts = [i.model_dump() for i in facts_for_user if i.source_number in expert.facts_ids]
-                        
+            logging.info(facts_for_user)
+            
             return {'facts': sorted_facts, 'expert': expert.response,
                     'time_response': time_response, 'user_id': user_id,
                     'verdict': expert.verdict, 'confidence': expert.confidence}

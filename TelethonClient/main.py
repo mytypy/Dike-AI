@@ -68,7 +68,7 @@ async def lifespan(app: FastAPI):
         await request.session.close()
 
     
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.get('/health/')
@@ -78,11 +78,11 @@ async def healtcheck():
 
 @app.get('/news/{user_query}/')
 async def get_news(request: Request, user_query: str):
-    # settings = DikeAISettings()
-    # from_user_pasword = str(request.headers.get('PASSWORD', ''))
+    settings = DikeAISettings()
+    from_user_pasword = str(request.headers.get('PASSWORD', ''))
     
-    # if not hmac.compare_digest(settings.PASSWORD, from_user_pasword):
-    #     return JSONResponse(content={'response': 'Неверный пароль'})
+    if not hmac.compare_digest(settings.PASSWORD, from_user_pasword):
+        return JSONResponse(content={'response': 'Неверный пароль'})
     
     try:
         response = await get_news_from_qdrant_and_rerank(user_query=user_query)
@@ -115,7 +115,7 @@ async def channel_listener(event):
     try:
         await set_new_in_qdrant(channel=event.chat.title, text=news, datetm=date.strftime("%Y-%m-%dT%H:%M:%SZ"), link=link)
     except Exception as er:
-        logging.error(f'Неудалось записать новость {news[:50]}. Ошибка: {er}')
+        logging.error(f'Неудалось записать новость |{news[:50]}|... Ошибка: {er}')
 
 
 async def channel_parser():
@@ -128,7 +128,7 @@ async def channel_parser():
             link = f"https://t.me/{channel.username}"
         else:
             link = ''
-        
+            
         async for message in client.iter_messages(chat_id, limit=10):
             if not message.text:
                 continue

@@ -8,7 +8,7 @@ from constants.prompts import SYSTEM_PROMPT_FOR_SUMMARY
 from agent.agent import Agent
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from agent.error import ai_retryies
-from functions.functions import normalize_data_combined
+from functions.functions import normalize_data_for_chunker
 
 
 async def make_chunks_and_go_model(agent: Agent, news: SearchData):
@@ -68,7 +68,7 @@ async def make_chunks_and_go_model(agent: Agent, news: SearchData):
     if len(summary_list) == 0:
         raise RuntimeError('Не удалось распарсить факты ни из одного чанка. Обратитесь к @zxcmeee')
         
-    normalized_text = normalize_data_combined(summary=summary_list, tones=tones,
+    normalized_text = normalize_data_for_chunker(summary=summary_list, tones=tones,
                                               declared_sources=declared_sources, manipulation_markers=manipulation_markers,
                                               verifiable_facts=verifiable_facts)
         

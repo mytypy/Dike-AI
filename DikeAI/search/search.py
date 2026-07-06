@@ -73,7 +73,7 @@ class Search:
                                             query=query, 
                                             wrapper=wrapper)
 
-            if len(results) != 0:
+            if len(results) != 0 and results[0].get('Result') is None:
                 logging.info('Получен ответ от мета-поисковика в белых списках')
                 
                 return {'search_data': results, 'is_white_list': True, 'counter': 0}

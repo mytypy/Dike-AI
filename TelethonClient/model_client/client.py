@@ -50,7 +50,6 @@ class Infinity:
             'query': query,
             'condidates': news
         }
-        
         try:
             async with request.session.post(url=f'{self.url}/rerank/', json=data, headers=self.headers) as resp:
                 response: dict = await resp.json()

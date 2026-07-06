@@ -261,3 +261,4 @@ volumes:
   rabbitmq-data:
   postgres_data:
   qdrant_storage:
+  work:

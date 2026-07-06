@@ -7,8 +7,8 @@ class RequestModule:
         self.kwargs = settings
     
     async def init(self):                
-        self.session = aiohttp.ClientSession()
+        self.session = aiohttp.ClientSession(**self.kwargs)
         
     
 timeout = aiohttp.ClientTimeout(total=10)
-request = RequestModule(trust_env=True, timeout=timeout)
+request = RequestModule()

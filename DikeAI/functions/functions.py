@@ -46,6 +46,37 @@ def days_ago_back(now: datetime, date: datetime):
     return to_msc_now - to_msc_tg
     
 
+def normalize_data_for_chunker(summary: list[str], tones: list[str],
+                            declared_sources: list[str], manipulation_markers: list[str],
+                            verifiable_facts: list[str]) -> str:
+    combined_data = []
+    
+    
+    for index, (text, tone, sources, markers, facts) in enumerate(zip(summary, tones,
+                                             declared_sources, manipulation_markers,
+                                             verifiable_facts, strict=True), start=1):
+        
+        combined_data.append(f"""
+Часть {index}
+Тон: {tone}
+
+Источники:
+- {"\n- ".join(sources)}
+
+Красные флаги:
+- {"\n- ".join(markers)}
+
+Сухие факты:
+- {"\n- ".join(facts)}
+
+Краткая выжимка:
+{text}
+
+""")
+
+    return "\n".join(combined_data)
+
+
 def normalize_data_combined(main_index: int, 
                             summary: str, tone: str,
                             declared_sources: list[str], manipulation_markers: list[str],
