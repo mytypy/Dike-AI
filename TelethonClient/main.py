@@ -14,6 +14,7 @@ from news.main import set_new_in_qdrant, get_news_from_qdrant_and_rerank
 from model_client.client import embed_and_rerank
 from qdrant.main import qdrant
 from rabbitmq.settings import rabbitmq
+from rabbitmq.producer import set_new_producer
 
 
 # СДЕЛАТЬ ПАРАЛЛЕЛЬНЫЙ ЗАПРОС В QDRANT И В WEB С ПОМЕТКАМИ ДЛЯ ЭКСПЕРА В DIKE AI
@@ -113,9 +114,9 @@ async def channel_listener(event):
         link = ''
     
     try:
-        await set_new_in_qdrant(channel=event.chat.title, text=news, datetm=date.strftime("%Y-%m-%dT%H:%M:%SZ"), link=link)
+        await set_new_producer(channel=event.chat.title, text=news, datetm=date.strftime("%Y-%m-%dT%H:%M:%SZ"), link=link)
     except Exception as er:
-        logging.error(f'Неудалось записать новость |{news[:50]}|... Ошибка: {er}')
+        logging.error(f'Неудалось поставить новость |{news[:50]}|... в очередь. Ошибка: {er}')
 
 
 async def channel_parser():
@@ -138,6 +139,8 @@ async def channel_parser():
                 added += 1
             except Exception as er:
                 logging.error(f'Неудалось записать новость {message.message[:50]}. Ошибка: {er}')
+            else:
+                await asyncio.sleep(0.5)
         
         await asyncio.sleep(random.randint(1, 3))
     

@@ -14,10 +14,7 @@ class RabbitMQClient:
         self.main_queue: AbstractRobustQueue | None = None 
         self.retry_queue: AbstractRobustQueue | None = None 
         self.__connection: AbstractRobustConnection | None = None
-        self.headers = {
-            'count': 0
-        }
-        
+
     async def __get_connection(self, **kwargs) -> AbstractRobustConnection:
         return await aio_pika.connect_robust(**kwargs)
     
